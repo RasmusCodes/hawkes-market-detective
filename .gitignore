@@ -1,0 +1,16 @@
+# raw and processed market data: licensed or exchange-sample data are never committed
+/data/
+/logs/
+/scratch/
+/results/cache/
+
+# environments
+.venv/
+.venv-ref/
+.venv-ref311/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/

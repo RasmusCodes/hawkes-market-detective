@@ -1,0 +1,53 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X2-DIRECTION-DAILY",
+ "title": "Do up/down large moves predict tomorrow's direction?",
+ "question": "X2",
+ "result_kind": "backtest",
+ "oos": true,
+ "costs": "5 bps per side",
+ "period": "2013-2026",
+ "created_utc": "2026-12-01T14:48:47+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "98318771a292e2a214ff03fc919f0a6a586e12f7b02a8478b971b1afce1dc0cc",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:15:53+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  },
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "model": "2-type discrete Hawkes (up, down) per stock, trained 2000-2012",
+  "signal": "total intensity > 2x training mean; position = sign(lambda_up - lambda_down)",
+  "costs_bps_per_side": 5.0
+ },
+ "metrics": {
+  "test_signal_days_total": 232,
+  "test_pooled_mean_net_bps": -20.682821782178223,
+  "test_pooled_t": -0.9880345897528614,
+  "test_median_hit_rate": 0.42727272727272725,
+  "fresh_median_hit_rate": 0.4777777777777778
+ },
+ "verdict": "Signed large moves do not forecast the next day's direction usefully: pooled net return -20.7 bps per signal day (t = -0.99) in 2013-2024 after 5 bps per side.",
+ "notes": "",
+ "tables": [
+  "by_stock.csv"
+ ]
+}

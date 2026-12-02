@@ -1,0 +1,35 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-S3-TIES",
+ "title": "Same-day common shocks look like contagion in continuous time (synthetic)",
+ "question": "S3",
+ "result_kind": "synthetic",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "",
+ "created_utc": "2026-12-01T06:20:20+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "synthetic",
+   "licence": "synthetic"
+  }
+ ],
+ "parameters": {
+  "days": 8000,
+  "common_shock_prob": 0.02,
+  "idiosyncratic_prob": 0.03
+ },
+ "metrics": {
+  "discrete_alpha_ab": 0.0,
+  "discrete_alpha_ba": 0.04686746491812282,
+  "cooccurrence_ratio": 8.97846180938115,
+  "continuous_jitter_alpha_ab": 0.19455949344433401,
+  "continuous_jitter_alpha_ba": 0.22454654349279843
+ },
+ "verdict": "Two series linked only by same-day common shocks: the discrete-time model finds lagged excitation 0.000/0.047 and a co-occurrence ratio of 9.0; a continuous-time model on jittered timestamps reports spurious cross-excitation 0.19/0.22.",
+ "notes": "",
+ "tables": []
+}

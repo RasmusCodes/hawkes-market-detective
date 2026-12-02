@@ -1,0 +1,60 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X4-NEWS",
+ "title": "News and earnings-release arrivals: calendar or contagion?",
+ "question": "X4",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2009-2026",
+ "created_utc": "2026-12-02T06:40:29+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "edgar_earnings_releases",
+   "file": "edgar_earnings_releases.parquet",
+   "sha256": "324b2c0373161154a77a865c4983d9fd7fda58b6c0ea55a8fe758bb39d577e54",
+   "rows": 2756,
+   "source": "SEC EDGAR 8-K Item 2.02 (earnings-engine build)",
+   "licence": "open",
+   "built_utc": "2026-11-28T15:15:38+00:00",
+   "notes": "release time = EDGAR acceptance time (UTC)"
+  },
+  {
+   "dataset": "edgar_8k_filings",
+   "file": "edgar_8k_filings.parquet",
+   "sha256": "fe0f5f0e716afc3f82e7109a52f9b70664d71a3b31e88fe63eb561b4245b89e9",
+   "rows": 12094,
+   "source": "SEC EDGAR submissions (earnings-engine build)",
+   "licence": "open",
+   "built_utc": "2026-11-28T15:15:39+00:00",
+   "notes": "all 8-K and 8-K/A of ~50 semiconductor issuers"
+  }
+ ],
+ "parameters": {
+  "train": "2009-2018",
+  "test": "2019-2026-11",
+  "baseline_preregistered": "calendar year",
+  "baseline_exploratory": "week of the calendar quarter (not pre-registered)",
+  "blocks": "quarters"
+ },
+ "metrics": {
+  "earnings_t_H1_vs_P1": 23.337142615170247,
+  "earnings_t_H1s_vs_P1s": 1.0807206105080256,
+  "earnings_t_seasonal_vs_yearly_poisson": -0.23816132768515608,
+  "earnings_alpha_yearly_baseline": 0.7882190765050143,
+  "earnings_alpha_seasonal_baseline": 0.03255318404650109,
+  "8k_t_H1_vs_P1": 8.332931817006257,
+  "8k_t_H1s_vs_P1s": 5.547280397545888,
+  "8k_t_seasonal_vs_yearly_poisson": 10.514428768467413,
+  "8k_alpha_yearly_baseline": 0.5973296088321464,
+  "8k_alpha_seasonal_baseline": 0.16577671439845032
+ },
+ "verdict": "Earnings releases: in-sample, a week-of-quarter calendar baseline removes the apparent self-excitation (alpha 0.79 -> 0.03); out of sample the self-exciting model still forecasts far better than a yearly-baseline Poisson model (t = 23.3) because a fixed calendar week does not predict when this mixed-fiscal-year universe reports (calendar Poisson vs yearly Poisson t = -0.2): predictive clustering, not contagion. 8-K filings cluster beyond the calendar (alpha 0.60 -> 0.17; excitation over calendar Poisson t = 5.5).",
+ "notes": "",
+ "tables": [
+  "comparison.csv"
+ ]
+}

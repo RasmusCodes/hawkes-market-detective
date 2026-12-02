@@ -62,21 +62,30 @@ class LinearFit:
         return se
 
 
-def loglik_linear(theta, X, c, w=None) -> float:
+def loglik_linear(theta, X, c, w=None, offset=None, offset_exposure: float = 0.0) -> float:
+    """sum_i w_i log(x_i . theta + offset_i) - c . theta - offset_exposure."""
     lam = X @ theta
+    if offset is not None:
+        lam = lam + offset
     if np.any(lam <= 0):
         return -np.inf
     if w is None:
-        return float(np.sum(np.log(lam)) - c @ theta)
-    return float(np.sum(w * np.log(lam)) - c @ theta)
+        return float(np.sum(np.log(lam)) - c @ theta - offset_exposure)
+    return float(np.sum(w * np.log(lam)) - c @ theta - offset_exposure)
 
 
-def em_updates(theta, X, c, w=None, n_iter: int = 50):
-    """Multiplicative EM steps. Requires c_k > 0 for every k with theta_k > 0."""
+def em_updates(theta, X, c, w=None, n_iter: int = 50, offset=None):
+    """Multiplicative EM steps. Requires c_k > 0 for every k with theta_k > 0.
+
+    With a fixed offset (a known part of the intensity, e.g. frozen excitation), the offset simply takes
+    its share of every event in the E-step and has no parameter to update.
+    """
     theta = np.array(theta, dtype=float)
     ww = np.ones(X.shape[0]) if w is None else w
     for _ in range(n_iter):
         lam = X @ theta
+        if offset is not None:
+            lam = lam + offset
         r = ww / lam
         num = X.T @ r
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -85,7 +94,8 @@ def em_updates(theta, X, c, w=None, n_iter: int = 50):
 
 
 def maximize(X, c, w=None, theta0=None, upper=None, penalty=None, fixed_zero=None,
-             tol: float = 1e-10, max_iter: int = 200, em_warmup: int = 10) -> LinearFit:
+             tol: float = 1e-10, max_iter: int = 200, em_warmup: int = 10, offset=None,
+             offset_exposure: float = 0.0) -> LinearFit:
     """Maximise sum_i w_i log(x_i . theta) - (c + penalty) . theta subject to 0 <= theta <= upper.
 
     Parameters
@@ -105,6 +115,8 @@ def maximize(X, c, w=None, theta0=None, upper=None, penalty=None, fixed_zero=Non
     ww = np.ones(n) if w is None else np.asarray(w, dtype=float)
     ub = np.full(p, np.inf) if upper is None else np.asarray(upper, dtype=float)
     fz = np.zeros(p, bool) if fixed_zero is None else np.asarray(fixed_zero, bool)
+    off = np.zeros(n) if offset is None else np.asarray(offset, dtype=float)
+    oexp = float(offset_exposure)
     if n == 0:
         theta = np.zeros(p)
         return LinearFit(theta, 0.0, 0, True, np.zeros((p, p)), np.ones(p, bool), [])
@@ -116,22 +128,22 @@ def maximize(X, c, w=None, theta0=None, upper=None, penalty=None, fixed_zero=Non
     else:
         theta = np.where(dead, 0.0, np.asarray(theta0, dtype=float))
     theta = np.minimum(theta, np.where(np.isfinite(ub), 0.5 * ub, np.inf))
-    lam = X @ theta
+    lam = X @ theta + off
     if np.any(lam <= 0):
         # make every event's intensity positive using the column that is positive at that event
         theta = np.where(dead, 0.0, np.maximum(theta, 1e-8))
-        lam = X @ theta
+        lam = X @ theta + off
         if np.any(lam <= 0):
             raise ValueError("some event has zero intensity for every admissible theta (all its features are 0)")
     if em_warmup:
-        theta = em_updates(theta, X, c, ww, n_iter=em_warmup)
+        theta = em_updates(theta, X, c, ww, n_iter=em_warmup, offset=off)
         theta = np.where(dead, 0.0, np.minimum(theta, ub))
-    f = loglik_linear(theta, X, c, ww)
+    f = loglik_linear(theta, X, c, ww, off, oexp)
     history = [f]
     converged = False
     it = 0
     for it in range(1, max_iter + 1):
-        lam = X @ theta
+        lam = X @ theta + off
         r = ww / lam
         g = X.T @ r - c
         Xs = X * (np.sqrt(ww) / lam)[:, None]
@@ -162,7 +174,7 @@ def maximize(X, c, w=None, theta0=None, upper=None, penalty=None, fixed_zero=Non
         for _ in range(60):
             cand = np.clip(theta + step * d, 0.0, ub)
             cand[dead] = 0.0
-            fc = loglik_linear(cand, X, c, ww)
+            fc = loglik_linear(cand, X, c, ww, off, oexp)
             if np.isfinite(fc) and fc >= f + 1e-4 * float(g @ (cand - theta)) - 1e-14 * abs(f):
                 accepted = True
                 break
@@ -176,7 +188,7 @@ def maximize(X, c, w=None, theta0=None, upper=None, penalty=None, fixed_zero=Non
         if abs(change) <= tol * max(1.0, abs(f)) and decrement <= 1e3 * tol * max(1.0, abs(f)):
             converged = True
             break
-    lam = X @ theta
+    lam = X @ theta + off
     Xs = X * (np.sqrt(ww) / lam)[:, None]
     H = -(Xs.T @ Xs)
     g = X.T @ (ww / lam) - c

@@ -1,0 +1,46 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X2-DIRECTION-ITCH",
+ "title": "Direction of the next mid-price move (up/down Hawkes)",
+ "question": "X2",
+ "result_kind": "backtest",
+ "oos": true,
+ "costs": "half-spread each way + $0.003/share per side",
+ "period": "2019-12-30 13:00-16:00",
+ "created_utc": "2026-12-01T14:44:47+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "itch_nasdaq_mid",
+   "file": "itch_nasdaq_mid.parquet",
+   "sha256": "d6bc7299fdb90ac454d771549841b7419dc9690d4158b7046b0978629c534af0",
+   "rows": 844508,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-11-28T15:15:41+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO)"
+  }
+ ],
+ "parameters": {
+  "model": "2-type exponential Hawkes, per-target decay, fitted 09:30-13:00",
+  "signal": "intensity ratio just after each mid-price change",
+  "entry_threshold": 0.6,
+  "costs": "quoted half-spread at entry and exit + $0.003/share each side"
+ },
+ "metrics": {
+  "median_hit_rate_model": 0.49881065651760226,
+  "median_hit_rate_instant_ratio": 0.4887178720860729,
+  "n_model_beats_reverse_rule": 7,
+  "median_hit_rate_reverse_last": 0.5208376103469513,
+  "n_net_positive_significant": 0,
+  "median_net_per_trade_usd": -0.029680770553835445,
+  "median_gross_per_trade_usd": -0.0002597402597401487
+ },
+ "verdict": "The up/down Hawkes model calls the next mid-price move correctly 50% of the time (median; 'reverse the last move' 52%), but after crossing the spread the taker rule loses money: median -2.97 cents per share per trade; 0 symbols significantly positive.",
+ "notes": "",
+ "tables": [
+  "by_symbol.csv"
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/RasmusCodes/hawkes-market-detective/schemas/experiment.schema.json",
+  "title": "Hawkes Market Detective experiment record (hmd-result-1.0)",
+  "type": "object",
+  "required": ["schema", "experiment_id", "title", "question", "result_kind", "oos", "costs", "created_utc",
+               "package_version", "model_version", "data", "parameters", "metrics", "verdict", "tables"],
+  "properties": {
+    "schema": {"const": "hmd-result-1.0"},
+    "experiment_id": {"type": "string", "pattern": "^HMD-[A-Z0-9-]+$"},
+    "title": {"type": "string"},
+    "question": {"type": "string", "description": "Q1-Q5 (pre-registered questions), X1-X4 (pre-specified analyses), S1-S3 (synthetic validation)"},
+    "result_kind": {"enum": ["synthetic", "historical", "out_of_sample", "backtest"]},
+    "oos": {"type": "boolean", "description": "true if the headline numbers are out of sample"},
+    "costs": {"type": "string"},
+    "period": {"type": "string"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "package_version": {"type": "string"},
+    "model_version": {"type": "string"},
+    "git_commit": {"type": ["string", "null"]},
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dataset": {"type": "string"}, "file": {"type": ["string", "null"]}, "sha256": {"type": ["string", "null"]},
+          "rows": {"type": ["integer", "null"]}, "source": {"type": ["string", "null"]},
+          "licence": {"enum": ["open", "exchange_sample", "vendor", "synthetic", null]},
+          "built_utc": {"type": ["string", "null"]}, "notes": {"type": ["string", "null"]}
+        },
+        "required": ["dataset"]
+      }
+    },
+    "parameters": {"type": "object"},
+    "metrics": {"type": "object", "additionalProperties": {"type": ["number", "integer", "boolean", "string", "null"]}},
+    "verdict": {"type": "string"},
+    "notes": {"type": "string"},
+    "tables": {"type": "array", "items": {"type": "string", "pattern": "\\.csv$"}},
+    "extra": {"type": "object"}
+  }
+}

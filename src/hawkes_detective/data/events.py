@@ -61,16 +61,28 @@ def load_itch_mid_changes(folder: str | Path, symbol: str) -> pd.DataFrame:
 
 
 def ewma_sigma(returns: pd.Series, lam: float = 0.94, burn: int = 60) -> pd.Series:
-    """sigma_{t} estimated from returns up to and including t; shift by one before using it at t+1."""
-    r = returns.fillna(0.0).to_numpy()
-    var = np.empty(r.size)
-    v = np.nanmean(r[:burn] ** 2) if r.size >= burn else np.nanmean(r ** 2)
-    for i, x in enumerate(r):
-        v = lam * v + (1 - lam) * x * x
-        var[i] = v
-    s = pd.Series(np.sqrt(var), index=returns.index)
-    s.iloc[:burn] = np.nan
-    return s
+    """sigma_t from returns up to and including t (shift by one before using it at t+1).
+
+    The recursion starts at the series' first valid return (a stock that lists in 2009 has no volatility
+    history before that), days without a return leave the variance unchanged, and sigma is reported only
+    after `burn` valid returns. The starting variance is the mean square of those first `burn` returns,
+    which are all in the past by the time sigma is first used.
+    """
+    r = returns.to_numpy(dtype=float)
+    out = np.full(r.size, np.nan)
+    ok = np.flatnonzero(np.isfinite(r))
+    if ok.size < burn:
+        return pd.Series(out, index=returns.index)
+    v = float(np.mean(r[ok[:burn]] ** 2))
+    count = 0
+    for i in range(ok[0], r.size):
+        x = r[i]
+        if np.isfinite(x):
+            v = lam * v + (1 - lam) * x * x
+            count += 1
+        if count >= burn:
+            out[i] = np.sqrt(v)
+    return pd.Series(out, index=returns.index)
 
 
 def large_move_events(returns: pd.DataFrame, k: float = 3.0, lam: float = 0.94, burn: int = 60) -> pd.DataFrame:

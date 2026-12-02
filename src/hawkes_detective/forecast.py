@@ -20,8 +20,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.linalg import expm
 
-__all__ = ["expected_intensity_exp", "expected_count_exp", "expected_count_multivariate",
-           "alert_series", "alert_episodes"]
+__all__ = ["expected_intensity_exp", "expected_count_exp", "expected_count_multivariate", "expected_count_sumexp",
+           "next_mark_probability_exp", "alert_series", "alert_episodes"]
 
 
 def expected_intensity_exp(lam_now, mu, alpha, beta, s):
@@ -54,6 +54,55 @@ def expected_count_multivariate(lam_now, mu, G, beta, h, n_steps: int = 64):
     w[1:-1:2] = 4
     w[2:-1:2] = 2
     return (h / (3 * 2 * n_steps)) * (w[:, None] * vals).sum(axis=0)
+
+
+def expected_count_sumexp(mu: float, alphas, betas, m0, h: float) -> np.ndarray:
+    """E[N(t, t+h)] for a univariate Hawkes process whose kernel is a sum of exponentials (eq. 11.4).
+
+    With x_k(t) the excitation carried by component k (alpha_k beta_k e^{-beta_k u} per past event), the
+    expected components m_k(s) = E[x_k(t+s) | history] solve the linear ODE
+        m' = A m + b,  A = -diag(beta) + (alpha*beta) 1',  b = alpha*beta*mu,
+    so m(s) = m* + e^{A s} (m(0) - m*) with m* = -A^{-1} b, and
+        E[N(t, t+h)] = mu h + 1' [ m* h + A^{-1} (e^{A h} - I) (m(0) - m*) ].
+    m0 : (n, K) component excitations at the forecast origins.
+    """
+    a = np.asarray(alphas, dtype=float)
+    b = np.asarray(betas, dtype=float)
+    K = a.size
+    A = -np.diag(b) + np.outer(a * b, np.ones(K))
+    bb = a * b * mu
+    m_star = -np.linalg.solve(A, bb)
+    Mh = np.linalg.solve(A, expm(A * h) - np.eye(K))
+    m0 = np.atleast_2d(np.asarray(m0, dtype=float))
+    return mu * h + float(m_star.sum() * h) + (m0 - m_star) @ Mh.T @ np.ones(K)
+
+
+def next_mark_probability_exp(mu, excite, betas, n_grid: int = 400, s_min: float = 1e-9, s_max: float = 1e5):
+    """P(the next event is of type d) for a D-type exponential Hawkes process with per-target decays.
+
+    After the last event, with no further events, lambda_d(s) = mu_d + E_d e^{-beta_d s} (E_d = excitation of
+    target d just after the event). The next event is of type d with probability
+        P_d = integral_0^inf lambda_d(s) S(s) ds,   S(s) = exp(-sum_e [mu_e s + E_e (1 - e^{-beta_e s}) / beta_e]),
+    evaluated with the trapezoidal rule on a log-spaced grid in s (vectorised over events).
+    The instantaneous ratio lambda_d / sum(lambda) is a poor stand-in when the kernels decay much faster
+    than the typical waiting time to the next event.
+    """
+    mu = np.asarray(mu, dtype=float)
+    E_all = np.atleast_2d(np.asarray(excite, dtype=float))
+    b = np.asarray(betas, dtype=float)
+    s = np.concatenate([[0.0], np.exp(np.linspace(np.log(s_min), np.log(s_max), n_grid))])
+    ds = np.diff(s)
+    decay = np.exp(-b[None, :] * s[:, None])                     # (S, D)
+    ramp = -np.expm1(-b[None, :] * s[:, None]) / b[None, :]      # (S, D)
+    out = np.empty_like(E_all)
+    for lo in range(0, E_all.shape[0], 2000):                    # chunks keep memory small
+        E = E_all[lo:lo + 2000]
+        lam = mu[None, None, :] + E[:, None, :] * decay[None, :, :]
+        cum = (mu[None, None, :] * s[None, :, None] + E[:, None, :] * ramp[None, :, :]).sum(axis=2)
+        dens = lam * np.exp(-cum)[:, :, None]
+        P = (0.5 * (dens[:, 1:, :] + dens[:, :-1, :]) * ds[None, :, None]).sum(axis=1)
+        out[lo:lo + 2000] = P / P.sum(axis=1, keepdims=True)
+    return out
 
 
 def alert_series(intensity: np.ndarray, reference: float, threshold: float) -> np.ndarray:

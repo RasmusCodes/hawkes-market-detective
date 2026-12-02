@@ -1,0 +1,43 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q2-ITCH",
+ "title": "Stability of excitation parameters across the trading day",
+ "question": "Q2",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2019-12-30",
+ "created_utc": "2026-12-01T06:19:23+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "itch_nasdaq_trades",
+   "file": "itch_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-11-28T15:15:41+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30"
+  }
+ ],
+ "parameters": {
+  "windows": "13 x 30 minutes, each conditioned on all earlier events",
+  "test": "LR of common (alpha, beta) with window-specific baselines, chi2(24)"
+ },
+ "metrics": {
+  "n_series": 23,
+  "n_equality_rejected_1pct": 14,
+  "n_min_branching_above_0p1": 23,
+  "median_branching_cv": 0.15542120862015027,
+  "median_branching_range": 0.22356569367954493
+ },
+ "verdict": "Equal excitation parameters across the 13 half-hour windows rejected at 1% for 14/23 symbols; the branching ratio stays above 0.1 in every window for 23/23.",
+ "notes": "",
+ "tables": [
+  "by_symbol.csv",
+  "by_window.csv"
+ ]
+}

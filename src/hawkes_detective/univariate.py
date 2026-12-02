@@ -39,6 +39,7 @@ __all__ = [
     "loglik_exp_grad",
     "basis_from_kernel",
     "default_shape_bounds",
+    "refit_baseline",
 ]
 
 
@@ -388,6 +389,29 @@ def _profile_shape_se(family, shape, run) -> dict:
         for k in keys:
             out[k] = float("nan")
     return out
+
+
+def refit_baseline(model: HawkesModel, events, T1: float, T0: float, baseline: Baseline | None = None):
+    """Re-estimate only the baseline on [T0, T1) with the excitation (kernel and weights) frozen.
+
+    Used for intraday out-of-sample tests: a morning cannot tell us the afternoon's seasonal level, so every
+    model gets its baseline re-fitted on the test window while the excitation parameters stay at their
+    training values. The frozen excitation enters the solver as a fixed intensity offset.
+    Returns (new model, log-likelihood on the window).
+    """
+    baseline = baseline or model.baseline
+    ev = np.sort(np.asarray(events, dtype=float))
+    ev = ev[ev < T1]
+    scored = ev[ev >= T0]
+    Xb = baseline.features(scored)
+    cb = baseline.exposure(T0, T1)
+    if model.basis is None:
+        lf = linear.maximize(Xb, cb)
+    else:
+        off = model.basis.sums(ev, scored) @ model.theta
+        oexp = float(model.basis.integrals(ev, T0, T1) @ model.theta)
+        lf = linear.maximize(Xb, cb, offset=off, offset_exposure=oexp)
+    return HawkesModel(baseline, lf.theta, model.basis, model.theta), lf.loglik
 
 
 # ------------------------------------------------------------------- textbook exponential likelihood

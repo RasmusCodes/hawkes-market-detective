@@ -1,0 +1,31 @@
+target,source,alpha,lr,p_value,p_holm
+Manufacturing,Services,0.04806337137,4.800637573,0.01422460345,0.3840642931
+Manufacturing,Finance & real estate,0,0,1,1
+Manufacturing,Mining & energy,0,0,1,1
+Manufacturing,Transport & utilities,0.0107494235,0.1953139656,0.3292650833,1
+Manufacturing,Other,0,0,1,1
+Services,Manufacturing,0.09581959734,3.057182033,0.04019047977,1
+Services,Finance & real estate,0.00410669446,0.02044095318,0.4431562021,1
+Services,Mining & energy,0,0,1,1
+Services,Transport & utilities,0,0,1,1
+Services,Other,0.1336419108,3.752833756,0.02635903228,0.6853348392
+Finance & real estate,Manufacturing,0.02221179966,7.24389431,0.003557125495,0.1067137648
+Finance & real estate,Services,0,0,1,1
+Finance & real estate,Mining & energy,0,0,1,1
+Finance & real estate,Transport & utilities,0,0,1,1
+Finance & real estate,Other,0.009884747711,1.301542358,0.1269658431,1
+Mining & energy,Manufacturing,0.02087684485,4.979499683,0.01282469995,0.3590915987
+Mining & energy,Services,0.01150647321,2.633387849,0.05231911341,1
+Mining & energy,Finance & real estate,0,0,1,1
+Mining & energy,Transport & utilities,0,0,1,1
+Mining & energy,Other,0.005980863054,0.9528936992,0.1644919116,1
+Transport & utilities,Manufacturing,0,2.273736754e-13,0.4999998098,1
+Transport & utilities,Services,0,2.273736754e-13,0.4999998098,1
+Transport & utilities,Finance & real estate,0.009868353776,0.2199776869,0.3195284602,1
+Transport & utilities,Mining & energy,0.02412662759,1.20366694,0.1362950025,1
+Transport & utilities,Other,0,2.273736754e-13,0.4999998098,1
+Other,Manufacturing,0,0,1,1
+Other,Services,0.1389325582,0.8858290383,0.1733050537,1
+Other,Finance & real estate,0.01035861786,0.05324435425,0.4087555306,1
+Other,Mining & energy,0,0,1,1
+Other,Transport & utilities,0.3768659304,5.458451708,0.009736947443,0.2823714759

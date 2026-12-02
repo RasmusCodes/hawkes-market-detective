@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/RasmusCodes/hawkes-market-detective/schemas/index.schema.json",
+  "title": "Hawkes Market Detective experiment index",
+  "type": "object",
+  "required": ["schema", "experiments", "updated_utc"],
+  "properties": {
+    "schema": {"const": "hmd-result-1.0"},
+    "updated_utc": {"type": "string"},
+    "experiments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["experiment_id", "title", "question", "result_kind", "oos", "verdict", "created_utc", "metrics", "path"],
+        "properties": {
+          "experiment_id": {"type": "string"}, "title": {"type": "string"}, "question": {"type": "string"},
+          "result_kind": {"type": "string"}, "oos": {"type": "boolean"}, "verdict": {"type": "string"},
+          "created_utc": {"type": "string"}, "git_commit": {"type": ["string", "null"]}, "period": {"type": "string"},
+          "costs": {"type": "string"}, "metrics": {"type": "object"}, "path": {"type": "string"}
+        }
+      }
+    }
+  }
+}

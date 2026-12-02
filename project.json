@@ -1,0 +1,53 @@
+{
+  "schema": "rasmus-quant-project-1.0",
+  "id": "hawkes-market-detective",
+  "title": "Hawkes Market Detective",
+  "summary": "Point-process statistics for financial events, implemented from scratch: Poisson and Hawkes models, maximum likelihood, simulation, goodness-of-fit diagnostics, contagion networks and pre-registered out-of-sample tests on Nasdaq ITCH trades, CRSP daily large moves and SEC EDGAR news and credit events.",
+  "category": "quant_trading",
+  "status": "complete",
+  "version": "1.0.0",
+  "model_version": "hmd-engine-1.0.0",
+  "license": "MIT",
+  "repository": "https://github.com/RasmusCodes/hawkes-market-detective",
+  "homepage": "https://rasmuscodes.github.io/projects/hawkes-detective/",
+  "demo": "https://rasmuscodes.github.io/apps/hawkes-detective/",
+  "language": ["Python", "JavaScript"],
+  "requires_central_platform": false,
+  "entrypoints": {
+    "cli": "hawkes-detective (simulate | fit | results | serve)",
+    "api": "hawkes-detective serve -> http://127.0.0.1:8823/api (docs/API.md)",
+    "terminal": "web/index.html (static; served at / by the API)",
+    "research": "python scripts/run_research.py itch itch-network daily edgar synthetic"
+  },
+  "outputs": {
+    "experiment_index": "results/index.json",
+    "experiment_record": "results/experiments/<EXPERIMENT_ID>/result.json",
+    "experiment_tables": "results/experiments/<EXPERIMENT_ID>/*.csv",
+    "rts_terminal_mirror": "results/rts_experiments.json",
+    "web_data": "web/data/*.json"
+  },
+  "schemas": {
+    "experiment_record": "schemas/experiment.schema.json",
+    "experiment_index": "schemas/index.schema.json"
+  },
+  "datasets": [
+    {"id": "itch_nasdaq_trades", "source": "Nasdaq TotalView-ITCH 5.0 sample, 2019-12-30", "licence": "exchange_sample", "committed": "derived statistics only"},
+    {"id": "itch_bx_trades", "source": "Nasdaq BX ITCH sample, 2019-12-30", "licence": "exchange_sample", "committed": "derived statistics only"},
+    {"id": "crsp_daily_returns", "source": "CRSP daily stock file via WRDS", "licence": "vendor", "committed": "derived statistics only"},
+    {"id": "yahoo_daily_returns", "source": "Yahoo Finance chart API", "licence": "vendor", "committed": "derived statistics only"},
+    {"id": "edgar_earnings_releases", "source": "SEC EDGAR 8-K Item 2.02", "licence": "open", "committed": "derived statistics"},
+    {"id": "edgar_8k_filings", "source": "SEC EDGAR submissions", "licence": "open", "committed": "derived statistics"},
+    {"id": "edgar_bankruptcy_8k", "source": "SEC EDGAR full-text search, 8-K Item 1.03", "licence": "open", "committed": "derived statistics"}
+  ],
+  "companies": ["NVDA", "AMD", "AVGO", "MU", "INTC", "QCOM", "TXN", "AMAT", "LRCX", "KLAC", "ADI", "MCHP", "NXPI", "MRVL", "XLNX", "TSM", "ASML", "SMH", "SOXX", "QQQ", "SPY", "AAPL", "MSFT"],
+  "research_questions": [
+    {"id": "Q1", "question": "Does a Hawkes model outperform a Poisson baseline?", "experiments": ["HMD-Q1-ITCH-TRADES", "HMD-Q1-ITCH-MID", "HMD-Q1-DAILY"]},
+    {"id": "Q2", "question": "How stable are excitation parameters?", "experiments": ["HMD-Q2-ITCH", "HMD-Q2-DAILY"]},
+    {"id": "Q3", "question": "Can event intensity predict volatility bursts?", "experiments": ["HMD-Q3-DAILY", "HMD-Q3-ITCH"]},
+    {"id": "Q4", "question": "Are relationships directional or merely correlated?", "experiments": ["HMD-Q4-DAILY", "HMD-Q4-ITCH"]},
+    {"id": "Q5", "question": "Does event clustering survive out-of-sample testing?", "experiments": ["HMD-Q5-ITCH-BX", "HMD-Q5-DAILY"]}
+  ],
+  "methods": ["homogeneous and inhomogeneous Poisson MLE", "exponential, sum-of-exponentials, power-law and histogram Hawkes kernels", "concave profile likelihood with projected Newton", "EM (branching structure)", "Ogata thinning and cluster simulation", "multivariate Hawkes networks", "discrete-time Hawkes (INGARCH) for daily data", "time-rescaling diagnostics", "boundary likelihood-ratio tests", "placebo shift tests", "Newey-West Diebold-Mariano comparisons"],
+  "preregistration": {"document": "docs/PREREGISTRATION.md", "commit": "9cc3682"},
+  "claims_tradable_edge": false
+}

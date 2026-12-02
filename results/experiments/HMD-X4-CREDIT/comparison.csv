@@ -1,0 +1,3 @@
+series,n_train,n_test,H1_vs_P1_gain,H1_vs_P1_t,H1_vs_P1_p,H1_alpha,H1_mean_lag_days
+"bankruptcy 8-Ks (all, pre-registered)",2141,1294,53.96251409,3.570442803,0.0001781891348,0.3503798144,50.50166666
+"bankruptcy 8-Ks (first per issuer-episode, robustness)",1338,735,2.852161686,0.745702823,0.2279234767,0.04894526174,1.002484912

@@ -1,0 +1,35 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-S2-BASELINE",
+ "title": "Seasonality masquerading as self-excitation (synthetic)",
+ "question": "S2",
+ "result_kind": "synthetic",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "",
+ "created_utc": "2026-12-01T06:20:19+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "synthetic",
+   "licence": "synthetic"
+  }
+ ],
+ "parameters": {
+  "rate": "0.4 + 6 (t/T - 0.5)^2 events/s over a 6.5-hour day",
+  "replications": 30
+ },
+ "metrics": {
+  "no_excitation_alpha_constant": 0.9488799564031033,
+  "no_excitation_alpha_seasonal": 0.2762220960044886,
+  "true0p3_alpha_constant": 0.5641905052805213,
+  "true0p3_alpha_seasonal": 0.30347741876532547
+ },
+ "verdict": "With no excitation at all, a constant baseline 'finds' a branching ratio of 0.95; 30-minute baselines give 0.28. With a true 0.3: 0.56 vs 0.30.",
+ "notes": "",
+ "tables": [
+  "replications.csv"
+ ]
+}

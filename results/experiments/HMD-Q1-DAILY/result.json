@@ -1,0 +1,57 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q1-DAILY",
+ "title": "Hawkes vs Poisson out of sample: daily large moves",
+ "question": "Q1",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2000-2026",
+ "created_utc": "2026-12-01T14:48:01+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "98318771a292e2a214ff03fc919f0a6a586e12f7b02a8478b971b1afce1dc0cc",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:15:53+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  },
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "event": "|r_t| > 2.5 sigma_{t-1} (EWMA 0.94, past data only)",
+  "train": "2000-2012",
+  "test": "2013-2024",
+  "fresh": "2025-01-02 to 2026-11-27",
+  "blocks": "calendar months",
+  "P1/H1 baseline": "per calendar year, last training year carried forward"
+ },
+ "metrics": {
+  "n_series": 14,
+  "n_supported_H1_vs_P1": 0,
+  "n_supported_H0_vs_P0": 0,
+  "median_alpha_H0": 0.0,
+  "median_alpha_H1": 0.0,
+  "n_positive_test_gain_H1_vs_P1": 5
+ },
+ "verdict": "Daily large moves (|r| > 2.5 sigma): self-exciting model beats the same-baseline Poisson model out of sample (2013-2024) for 0/14 series after Holm; against a constant-rate Poisson model for 0/14.",
+ "notes": "",
+ "tables": [
+  "by_series.csv"
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X3-ALERTS-ITCH",
+ "title": "Event-intensity alert system: intraday",
+ "question": "X3",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2019-12-30 13:00-16:00",
+ "created_utc": "2026-12-01T06:20:48+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "itch_nasdaq_trades",
+   "file": "itch_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-11-28T15:15:41+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30"
+  }
+ ],
+ "parameters": {
+  "rule": "lambda(t) / training mean >= 3 (H0 frozen from the morning)",
+  "grid": "1 s",
+  "outcome": "trade rate over the next 300 s"
+ },
+ "metrics": {
+  "median_alert_share": 0.000285687077421198,
+  "median_lift": 1.1696094180514114,
+  "n_lift_above_1": 15
+ },
+ "verdict": "When the frozen Hawkes intensity is 3x its training mean, the next 5 minutes carry 1.17x the activity of other moments (median over symbols; lift > 1 for 15/23).",
+ "notes": "",
+ "tables": [
+  "by_symbol.csv"
+ ]
+}

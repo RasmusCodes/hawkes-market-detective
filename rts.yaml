@@ -1,0 +1,7 @@
+# RTS quant terminal manifest (optional). See quant-terminal/sdk/rts_sdk.py.
+name: "Hawkes Market Detective"
+category: "quant_trading"
+summary: "Hawkes processes for financial events from scratch; pre-registered out-of-sample tests on Nasdaq ITCH trades, CRSP daily large moves and SEC EDGAR news and credit events. No tradable edge claimed."
+companies: ["NVDA", "AMD", "AVGO", "MU", "INTC", "QCOM", "TXN", "AMAT", "LRCX", "KLAC", "ADI", "MCHP", "SMH", "SOXX", "QQQ", "SPY"]
+data_sources: ["Nasdaq TotalView-ITCH sample 2019-12-30", "Nasdaq BX ITCH sample 2019-12-30", "CRSP daily (WRDS)", "Yahoo Finance daily", "SEC EDGAR"]
+outputs: ["results/index.json", "results/rts_experiments.json", "results/experiments/*/result.json", "docs/RESEARCH_REPORT.md"]

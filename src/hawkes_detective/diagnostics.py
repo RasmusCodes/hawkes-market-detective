@@ -115,6 +115,9 @@ def newey_west_tstat(d: np.ndarray, lags: int | None = None) -> dict:
     n = d.size
     if n < 3:
         return {"mean": float("nan"), "t": float("nan"), "p_value": float("nan"), "n": int(n), "lags": 0}
+    if np.max(np.abs(d)) < 1e-9:
+        # the two models coincide (e.g. an excitation estimate on its zero bound): rounding noise is not evidence
+        return {"mean": 0.0, "t": 0.0, "p_value": 1.0, "n": int(n), "lags": 0, "total": 0.0, "identical": True}
     if lags is None:
         lags = int(math.floor(4 * (n / 100.0) ** (2.0 / 9.0)))
     m = d.mean()

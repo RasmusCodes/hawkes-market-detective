@@ -288,9 +288,43 @@ def fig_real_baseline():
     save(fig, "11_baseline_misspecification.png")
 
 
+def fig_cover():
+    """Project cover: a simulated Hawkes intensity, events coloured by the cluster (family) they belong to."""
+    rng = np.random.default_rng(12)
+    k = ExpKernel(0.72, 2.2)
+    s = simulate.simulate_hawkes_branching(0.22, k, 60.0, rng, burn_in=20)
+    m = U.HawkesModel.from_kernel(0.22, k)
+    grid = np.linspace(0, 60, 3000)
+    lam = m.intensity(s.times, grid)
+    fig, ax = plt.subplots(figsize=(12, 6), dpi=100)
+    fig.patch.set_facecolor("#fbfaf6")
+    ax.set_facecolor("#fbfaf6")
+    ax.fill_between(grid, 0, lam, color=ACC, alpha=0.12, lw=0)
+    ax.plot(grid, lam, color=ACC, lw=1.6)
+    ax.axhline(0.22, color=GREY, lw=1, ls="--")
+    palette = ["#14594b", "#c2410c", "#2563eb", "#9333ea", "#0891b2", "#a16207", "#be185d", "#4d7c0f"]
+    cid = s.cluster_id
+    roots = {c: i for i, c in enumerate(dict.fromkeys(cid))}
+    for i, t in enumerate(s.times):
+        col = palette[roots[cid[i]] % len(palette)]
+        ax.vlines(t, -0.55, -0.12, color=col, lw=2.2)
+        if s.parent[i] >= 0:
+            p = s.times[s.parent[i]]
+            xs = np.linspace(p, t, 30)
+            ax.plot(xs, -0.55 - 0.25 * np.sin(np.pi * (xs - p) / max(t - p, 1e-9)), color=col, lw=0.9, alpha=0.8)
+    ax.set_xlim(0, 60)
+    ax.set_ylim(-0.95, lam.max() * 1.08)
+    ax.axis("off")
+    fig.tight_layout(pad=0.2)
+    fig.savefig(OUT / "cover.png", facecolor=fig.get_facecolor())
+    plt.close(fig)
+    print("wrote cover.png")
+
+
 def main():
     for f in (fig_poisson, fig_thinning, fig_intensity_and_recursion, fig_branching, fig_kernels_and_laplace,
-              fig_estimation, fig_em_responsibilities, fig_ogata, fig_residuals, fig_real_branching, fig_real_baseline):
+              fig_estimation, fig_em_responsibilities, fig_ogata, fig_residuals, fig_real_branching, fig_real_baseline,
+              fig_cover):
         f()
 
 

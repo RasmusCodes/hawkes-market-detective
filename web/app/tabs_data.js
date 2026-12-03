@@ -1,8 +1,8 @@
 // @ts-check
 /** Market data, Network, Research, Alerts & trading and Downloads tabs (derived results of the Python studies). */
-import * as E from "./engine.js?v=741a0637f2";
-import { network, plot, plotDiv, theme } from "./charts.js?v=741a0637f2";
-import { badge, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=741a0637f2";
+import * as E from "./engine.js?v=27c5a028c2";
+import { network, plot, plotDiv, theme } from "./charts.js?v=27c5a028c2";
+import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=27c5a028c2";
 
 const hhmm = (s) => { const m = 570 + s / 60; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`; };
 
@@ -181,7 +181,7 @@ export function research(root, D) {
     tblBox.replaceChildren(table(rows, [
       { key: "experiment_id", label: "experiment" }, { key: "question", label: "Q" }, { key: "result_kind", label: "kind" },
       { key: "oos", label: "OOS", render: (r) => (r.oos ? "yes" : "no") }, { key: "verdict", label: "verdict", render: (r) => h("span", { style: { whiteSpace: "normal", display: "block", minWidth: "380px" } }, r.verdict) },
-      { key: "path", label: "data", render: (r) => h("a", { href: `data/results/${r.path}`, download: "" }, "json") }], { sortKey: "experiment_id", dir: 1 }));
+      { key: "path", label: "data", render: (r) => h("a", { href: dataUrl(`results/${r.path}`), download: "" }, "json") }], { sortKey: "experiment_id", dir: 1 }));
   };
   const qs = ["all", ...new Set(O.experiments.map((e) => e.question))].map((x) => [x, x === "all" ? "all" : x]);
   root.append(h("div.hmd-grid",
@@ -268,7 +268,7 @@ export function alerts(root, D) {
   })();
   async function demo() {
     const t = theme(root.closest(".hmd"));
-    const { state } = await import("./tabs_lab.js?v=741a0637f2");
+    const { state } = await import("./tabs_lab.js?v=27c5a028c2");
     let S = state.sim;
     if (!S || S.params.family !== "exponential") {
       const p = state.params;
@@ -305,11 +305,11 @@ export function downloads(root, D) {
     panel(12, "Machine-readable outputs",
       h("p", "Every experiment record carries its protocol, data provenance (dataset hashes and licence classes), model version, git commit and timestamps. Schemas: ",
         h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/docs/SCHEMAS.md", target: "_blank", rel: "noopener" }, "docs/SCHEMAS.md"), "."),
-      h("p", h("a", { href: "data/results/index.json", download: "" }, "index.json"), " · ", h("a", { href: "data/results/rts_experiments.json", download: "" }, "rts_experiments.json"),
+      h("p", h("a", { href: dataUrl("results/index.json"), download: "" }, "index.json"), " · ", h("a", { href: dataUrl("results/rts_experiments.json"), download: "" }, "rts_experiments.json"),
         " · ", h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/project.json", target: "_blank", rel: "noopener" }, "project.json")),
       table(rows, [
         { key: "experiment_id", label: "experiment" }, { key: "title", label: "title", render: (r) => h("span", { style: { whiteSpace: "normal", display: "block", minWidth: "280px" } }, r.title) },
         { key: "result_kind", label: "kind" }, { key: "created_utc", label: "created (UTC)", fmt: (v) => String(v).replace("T", " ").slice(0, 16) },
         { key: "git_commit", label: "commit" },
-        { key: "path", label: "record", render: (r) => h("a", { href: `data/results/${r.path}`, download: "" }, "result.json") }], { sortKey: "experiment_id", dir: 1 }))));
+        { key: "path", label: "record", render: (r) => h("a", { href: dataUrl(`results/${r.path}`), download: "" }, "result.json") }], { sortKey: "experiment_id", dir: 1 }))));
 }

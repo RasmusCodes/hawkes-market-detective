@@ -1,6 +1,9 @@
 // @ts-check
 /** Small DOM helpers for the research terminal (no framework, no build step). */
 
+/** Absolute URL of a file under web/data, valid both on the standalone page and when embedded elsewhere. */
+export const dataUrl = (path) => new URL(path, new URL("../data/", import.meta.url)).href;
+
 /**
  * h("div.cls#id", {attr: value, onclick: fn}, child1, "text", ...)
  * @param {string} tag @param {any} [attrs] @param {...any} children

@@ -1,0 +1,42 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X1-BASELINE",
+ "title": "Baseline misspecification and the branching ratio",
+ "question": "X1",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2019-12-30",
+ "created_utc": "2026-12-01T06:20:30+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "itch_nasdaq_trades",
+   "file": "itch_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-11-28T15:15:41+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30"
+  }
+ ],
+ "parameters": {
+  "models": "H0 (constant) vs H1 (30-minute bins)"
+ },
+ "metrics": {
+  "full_day_n_const_higher": 23,
+  "full_day_sign_test_p": 1.1920928955078125e-07,
+  "full_day_median_diff": 0.0020447777067762463,
+  "train_n_const_higher": 21,
+  "train_sign_test_p": 3.3020973205566406e-05,
+  "train_median_diff": 0.001058042790820446
+ },
+ "verdict": "A constant baseline gives a higher branching ratio than the 30-minute seasonal baseline for 23/23 symbols (full day; sign-test p = 1.2e-07).",
+ "notes": "",
+ "tables": [
+  "by_symbol.csv"
+ ]
+}

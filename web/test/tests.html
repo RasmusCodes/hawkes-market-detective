@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Engine parity tests</title>
+<style>body{font:14px/1.5 ui-monospace,Consolas,monospace;margin:24px}.ok{color:#157347}.bad{color:#b42318}</style></head>
+<body>
+<h1>Browser engine vs Python</h1>
+<pre id="out">running...</pre>
+<script type="module">
+import { runTests } from "./engine.test.mjs";
+const g = await (await fetch("../data/golden.json")).json();
+const res = runTests(g);
+const bad = res.filter((r) => !r.ok).length;
+document.getElementById("out").innerHTML = res.map((r) =>
+  `<span class="${r.ok ? "ok" : "bad"}">${r.ok ? "PASS" : "FAIL"}</span>  ${r.name} ${r.ok ? "" : r.detail}`).join("\n") +
+  `\n\n${res.length - bad}/${res.length} passed`;
+document.title = `${res.length - bad}/${res.length} passed`;
+</script>
+</body>
+</html>

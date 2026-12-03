@@ -1,0 +1,43 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q2-DAILY",
+ "title": "Stability of self-excitation across 5-year windows (1990-2024)",
+ "question": "Q2",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "1990-2024",
+ "created_utc": "2026-12-01T14:48:29+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "98318771a292e2a214ff03fc919f0a6a586e12f7b02a8478b971b1afce1dc0cc",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:15:53+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  }
+ ],
+ "parameters": {
+  "windows": "1990-94 ... 2020-24 (windows with >250 valid days)",
+  "baseline": "per calendar year",
+  "test": "LR of common (alpha, beta), chi2(2 x (windows - 1))"
+ },
+ "metrics": {
+  "n_series": 14,
+  "n_equality_rejected_1pct": 0,
+  "n_min_alpha_above_0p1": 0,
+  "median_alpha_cv": 1.4912290790552905
+ },
+ "verdict": "Equal self-excitation across 5-year windows rejected at 1% for 0/14 series; the branching ratio exceeds 0.1 in every window for 0/14.",
+ "notes": "",
+ "tables": [
+  "by_series.csv",
+  "by_window.csv"
+ ]
+}

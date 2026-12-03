@@ -1,0 +1,49 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X4-CREDIT",
+ "title": "Credit events: bankruptcy filings, contagion or the cycle?",
+ "question": "X4",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2004-2026",
+ "created_utc": "2026-12-02T06:40:36+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "edgar_bankruptcy_8k",
+   "file": "edgar_bankruptcy_8k.parquet",
+   "sha256": "8e397800dc567bee3efb2ce8c8461c45c573d518132da4b6d3d6b7512c750bf0",
+   "rows": 3435,
+   "source": "SEC EDGAR full-text search: 8-K Item 1.03",
+   "licence": "open",
+   "built_utc": "2026-11-28T15:18:13+00:00",
+   "notes": "first filing per accession; daily resolution"
+  }
+ ],
+ "parameters": {
+  "train": "2004-08-23 to 2014",
+  "test": "2015 to 2026-11-27",
+  "baseline": "calendar year",
+  "robustness": "first Item 1.03 filing per issuer within 365 days (disclosed deviation)",
+  "network": "6 SIC sectors, first filings, full window, yearly baselines"
+ },
+ "metrics": {
+  "t_H1_vs_P1_all": 3.5704428026916535,
+  "t_H1_vs_P1_first": 0.7457028230055373,
+  "alpha_all": 0.35037981443795085,
+  "alpha_first": 0.04894526173550719,
+  "n_cross_sector_links_holm": 0,
+  "sector_spectral_radius": 0.1605170707848069
+ },
+ "verdict": "Bankruptcy filings, out of sample 2015-2026: self-excitation adds t = 3.57 over a yearly-baseline Poisson model when follow-up filings are included (alpha 0.35) and t = 0.75 for first filings only (alpha 0.05); 0/30 cross-sector links significant (Holm).",
+ "notes": "",
+ "tables": [
+  "comparison.csv",
+  "sector_lr_tests.csv",
+  "sector_matrix.csv",
+  "filings_by_year.csv"
+ ]
+}

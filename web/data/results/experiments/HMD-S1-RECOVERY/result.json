@@ -1,0 +1,47 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-S1-RECOVERY",
+ "title": "Parameter recovery and interval coverage (synthetic)",
+ "question": "S1",
+ "result_kind": "synthetic",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "",
+ "created_utc": "2026-12-01T06:16:43+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "synthetic",
+   "licence": "synthetic"
+  }
+ ],
+ "parameters": {
+  "truth": {
+   "mu": 0.5,
+   "alpha": 0.6,
+   "beta": 2.0
+  },
+  "T": 2000.0,
+  "replications": 100,
+  "estimator": "profile MLE, observed-information SEs"
+ },
+ "metrics": {
+  "mu_coverage": 0.93,
+  "alpha_coverage": 0.96,
+  "beta_coverage": 0.98,
+  "mu_bias": 0.002465477918497383,
+  "alpha_bias": -0.0035499966122254367,
+  "beta_bias": 0.010693675837685657,
+  "mu_mean_se": 0.022773972099028646,
+  "alpha_mean_se": 0.020312265100134178,
+  "beta_mean_se": 0.12948890684746409,
+  "mean_events": 2492.7
+ },
+ "verdict": "Nominal 95% intervals cover the truth 96% (alpha), 98% (beta) and 93% (mu) of the time over 100 simulated paths of ~2493 events.",
+ "notes": "",
+ "tables": [
+  "replications.csv"
+ ]
+}

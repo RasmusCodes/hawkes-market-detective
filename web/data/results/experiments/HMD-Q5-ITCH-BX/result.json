@@ -1,0 +1,55 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q5-ITCH-BX",
+ "title": "Does trade clustering survive on another venue (Nasdaq BX)?",
+ "question": "Q5",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2019-12-30",
+ "created_utc": "2026-12-01T06:22:00+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "itch_nasdaq_trades",
+   "file": "itch_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-11-28T15:15:41+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30"
+  },
+  {
+   "dataset": "itch_bx_trades",
+   "file": "itch_bx_trades.parquet",
+   "sha256": "12433ef3ce44f08528480329817dcd30d333733d67a5f12ea9bb8beed13af2a1",
+   "rows": 38133,
+   "source": "20191230.BX_ITCH_50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-11-28T15:15:43+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30"
+  }
+ ],
+ "parameters": {
+  "train": "Nasdaq 09:30-13:00",
+  "test": "BX 09:30-16:00 (full day, never used for fitting)",
+  "oos_protocol": "excitation frozen, baselines re-estimated on BX",
+  "blocks": "5 minutes (78)",
+  "min_events": 100
+ },
+ "metrics": {
+  "n_series": 23,
+  "share_positive_gain": 1.0,
+  "pooled_nw_t": 5.4779775061181,
+  "median_bx_branching": 0.24933207181126343,
+  "supported": true
+ },
+ "verdict": "Excitation estimated on Nasdaq's morning improves the out-of-sample fit on BX (a different venue) for 100% of symbols, pooled t = 5.5: supported under the pre-registered rule.",
+ "notes": "",
+ "tables": [
+  "by_symbol.csv"
+ ]
+}

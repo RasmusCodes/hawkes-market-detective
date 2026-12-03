@@ -1,0 +1,53 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q5-DAILY",
+ "title": "Does daily clustering survive in fresh 2025-2026 data?",
+ "question": "Q5",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2025-2026",
+ "created_utc": "2026-12-01T14:48:56+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "98318771a292e2a214ff03fc919f0a6a586e12f7b02a8478b971b1afce1dc0cc",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:15:53+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  },
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "train": "2000-2012",
+  "fresh": "2025-01-02 to 2026-11-27 (Yahoo)",
+  "baseline": "per calendar year; 2012 level carried forward"
+ },
+ "metrics": {
+  "share_positive_fresh_gain": 0.42857142857142855,
+  "pooled_fresh_t": 1.420806863447415,
+  "share_positive_fresh_gain_H0_vs_P0": 0.5,
+  "n_test_alpha_ci_above_0": 1,
+  "supported": false
+ },
+ "verdict": "Fresh 2025-2026 data, models trained on 2000-2012: clustering model beats same-baseline Poisson for 43% of series (pooled t = 1.42): not supported. Branching ratio re-estimated on 2013-2024 has a 95% interval above zero for 1/14.",
+ "notes": "",
+ "tables": [
+  "by_series.csv"
+ ]
+}

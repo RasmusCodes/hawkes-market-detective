@@ -1,0 +1,97 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q4-DAILY",
+ "title": "Daily contagion network: directional or merely correlated?",
+ "question": "Q4",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2000-2024",
+ "created_utc": "2026-12-01T14:49:47+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "9cc3682",
+ "data": [
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "98318771a292e2a214ff03fc919f0a6a586e12f7b02a8478b971b1afce1dc0cc",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:15:53+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  }
+ ],
+ "parameters": {
+  "nodes": [
+   "NVDA",
+   "AMD",
+   "AVGO",
+   "MU",
+   "INTC",
+   "QCOM",
+   "TXN",
+   "AMAT",
+   "LRCX",
+   "KLAC",
+   "ADI",
+   "MCHP",
+   "SEMI",
+   "MKT"
+  ],
+  "event": "|r| > 2.5 sigma",
+  "window": "2000-2024 (history from 1990)",
+  "model": "14-dim discrete-time Hawkes, per-target decay, yearly baselines",
+  "placebo_shifts": 50
+ },
+ "metrics": {
+  "n_pairs": 182,
+  "n_significant_holm": 1,
+  "median_cooccurrence_ratio": 6.917215766019446,
+  "share_pairs_ratio_above_2": 1.0,
+  "spectral_radius": 0.21968447339453226,
+  "n_nvda_links_beating_placebo": 1,
+  "oos_test_gain_network_vs_own": -110.33531944886502,
+  "oos_test_t_network_vs_own": -2.8978568097032458,
+  "oos_fresh_gain_network_vs_own": -6.237171618093606,
+  "oos_fresh_t_network_vs_own": -0.5208882568986731
+ },
+ "verdict": "Same-day co-occurrence of large moves is 6.9x what conditional independence implies (median pair), but only 1/182 lagged links are significant after Holm, and 1/13 NVDA->peer links beat the placebo: mostly correlated, little directional excitation at daily frequency. Cross links out of sample (2013-2024): t = -2.90.",
+ "notes": "",
+ "tables": [
+  "branching_matrix.csv",
+  "lr_tests.csv",
+  "cooccurrence_ratio.csv",
+  "cooccurrence_observed.csv",
+  "nvda_placebo.csv"
+ ],
+ "extra": {
+  "beta": [
+   1.3175963238381376,
+   0.22511476915995227,
+   0.07432471399783257,
+   6.0,
+   1.4221518579175059,
+   0.26862507308976025,
+   0.3875921773481347,
+   0.2738732321965217,
+   0.1899160127031644,
+   0.32402874421173106,
+   0.6560687712661518,
+   0.1346390694146759,
+   0.34090978784029996,
+   0.2653490874671589
+  ],
+  "oos_network_vs_own": {
+   "test": {
+    "gain": -110.33531944886502,
+    "t": -2.8978568097032458
+   },
+   "fresh": {
+    "gain": -6.237171618093606,
+    "t": -0.5208882568986731
+   }
+  }
+ }
+}

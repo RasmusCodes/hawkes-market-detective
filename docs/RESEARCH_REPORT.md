@@ -167,6 +167,18 @@ cross-sector links is significant.
   changes the conclusion.
 * **Identical models.** When a fitted excitation is exactly zero, Hawkes and Poisson coincide and the Newey-West
   t-statistic of their rounding-level differences is meaningless; such comparisons now report t = 0.
+* **CRSP delisting returns (correction 2026-12-04, re-run 2026-12-05).** The CRSP panel this project reads booked
+  CRSP's monthly delisting return on the day after a stock's last trade. That return is measured from the last
+  month-end price, so the move from the month-end to the last trade was counted twice; the corrected panel books the
+  daily delisting return, measured from the last trade. Here that changes the semiconductor index on five days (the
+  delistings of National Semiconductor, Altera, Linear, Maxim and Xilinx) and the CRSP S&P 500 index on 299 days in
+  1990-2024, and it removes one large-move event (the index on 1993-11-04). Every daily experiment was re-run on both
+  panels: the archived panel reproduces the committed tables exactly, and on the corrected panel only the index's
+  rows in [HMD-Q2-DAILY] change. Pooled branching ratio 0.056 -> 0.053; equality LR 9.20 -> 10.15 (df 12, p 0.69 ->
+  0.60, still not rejected); coefficient of variation of the window branching ratios 1.21 -> 1.25; the 1990-1994
+  window has 30 events instead of 31 and a branching ratio of 0 instead of 0.008. No number in this report changes.
+  The committed results (`results/experiments/*-DAILY`, `results/index.json`) and the web terminal were regenerated
+  from the corrected panel on 2026-12-05.
 * **Choices the pre-registration left open:** the intraday Q3 forecast uses the constant-baseline model frozen at its
   morning estimates (fully out of sample); the BX test uses the full BX day; the daily network uses yearly
   baselines; the baseline-misspecification comparison is reported for the full day and the training window.

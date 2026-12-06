@@ -1,8 +1,8 @@
 // @ts-check
 /** Overview, Simulator, Estimation and Math tabs (everything computed in the browser). */
-import * as E from "./engine.js?v=27c5a028c2";
-import { network, plot, plotDiv, tex, theme } from "./charts.js?v=27c5a028c2";
-import { badge, fmt, h, int, kpi, panel, pct, segmented, slider, table } from "./ui.js?v=27c5a028c2";
+import * as E from "./engine.js?v=cbadf872a2";
+import { network, plot, plotDiv, tex, theme } from "./charts.js?v=cbadf872a2";
+import { badge, fmt, h, int, kpi, panel, pct, segmented, slider, table } from "./ui.js?v=cbadf872a2";
 
 const GH = "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/";
 

@@ -1,8 +1,8 @@
 // @ts-check
 /** Market data, Network, Research, Alerts & trading and Downloads tabs (derived results of the Python studies). */
-import * as E from "./engine.js?v=27c5a028c2";
-import { network, plot, plotDiv, theme } from "./charts.js?v=27c5a028c2";
-import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=27c5a028c2";
+import * as E from "./engine.js?v=cbadf872a2";
+import { network, plot, plotDiv, theme } from "./charts.js?v=cbadf872a2";
+import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=cbadf872a2";
 
 const hhmm = (s) => { const m = 570 + s / 60; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`; };
 
@@ -268,7 +268,7 @@ export function alerts(root, D) {
   })();
   async function demo() {
     const t = theme(root.closest(".hmd"));
-    const { state } = await import("./tabs_lab.js?v=27c5a028c2");
+    const { state } = await import("./tabs_lab.js?v=cbadf872a2");
     let S = state.sim;
     if (!S || S.params.family !== "exponential") {
       const p = state.params;

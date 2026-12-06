@@ -8,8 +8,8 @@
    "result_kind": "out_of_sample",
    "oos": true,
    "verdict": "Daily large moves (|r| > 2.5 sigma): self-exciting model beats the same-baseline Poisson model out of sample (2013-2024) for 0/14 series after Holm; against a constant-rate Poisson model for 0/14.",
-   "created_utc": "2026-12-01T14:48:01+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:31+00:00",
+   "git_commit": "03acdc7",
    "period": "2000-2026",
    "costs": "not applicable",
    "metrics": {
@@ -77,8 +77,8 @@
    "result_kind": "historical",
    "oos": false,
    "verdict": "Equal self-excitation across 5-year windows rejected at 1% for 0/14 series; the branching ratio exceeds 0.1 in every window for 0/14.",
-   "created_utc": "2026-12-01T14:48:29+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:35+00:00",
+   "git_commit": "03acdc7",
    "period": "1990-2024",
    "costs": "not applicable",
    "metrics": {
@@ -116,8 +116,8 @@
    "result_kind": "out_of_sample",
    "oos": true,
    "verdict": "Burst-day forecasts 2013-2024: Hawkes vs EWMA-t log score t = 0.52 (Hawkes better); vs the base rate t = 7.65. Pre-registered rule (beat EWMA, p < 0.05): not supported.",
-   "created_utc": "2026-12-01T14:48:35+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:36+00:00",
+   "git_commit": "03acdc7",
    "period": "2013-2026",
    "costs": "not applicable",
    "metrics": {
@@ -163,8 +163,8 @@
    "result_kind": "historical",
    "oos": false,
    "verdict": "Same-day co-occurrence of large moves is 6.9x what conditional independence implies (median pair), but only 1/182 lagged links are significant after Holm, and 1/13 NVDA->peer links beat the placebo: mostly correlated, little directional excitation at daily frequency. Cross links out of sample (2013-2024): t = -2.90.",
-   "created_utc": "2026-12-01T14:49:47+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:50+00:00",
+   "git_commit": "03acdc7",
    "period": "2000-2024",
    "costs": "not applicable",
    "metrics": {
@@ -209,8 +209,8 @@
    "result_kind": "out_of_sample",
    "oos": true,
    "verdict": "Fresh 2025-2026 data, models trained on 2000-2012: clustering model beats same-baseline Poisson for 43% of series (pooled t = 1.42): not supported. Branching ratio re-estimated on 2013-2024 has a 95% interval above zero for 1/14.",
-   "created_utc": "2026-12-01T14:48:56+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:40+00:00",
+   "git_commit": "03acdc7",
    "period": "2025-2026",
    "costs": "not applicable",
    "metrics": {
@@ -334,8 +334,8 @@
    "result_kind": "backtest",
    "oos": true,
    "verdict": "Signed large moves do not forecast the next day's direction usefully: pooled net return -20.7 bps per signal day (t = -0.99) in 2013-2024 after 5 bps per side.",
-   "created_utc": "2026-12-01T14:48:47+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:38+00:00",
+   "git_commit": "03acdc7",
    "period": "2013-2026",
    "costs": "5 bps per side",
    "metrics": {
@@ -376,8 +376,8 @@
    "result_kind": "out_of_sample",
    "oos": true,
    "verdict": "Alerts at the training 90th percentile, 2013-2024: Hawkes precision 11.1% vs EWMA-t 10.1% at the same training alert rate (z = 0.60); fresh 2025-26: 11.7% vs 10.2%.",
-   "created_utc": "2026-12-01T14:48:40+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-06T03:21:37+00:00",
+   "git_commit": "03acdc7",
    "period": "2013-2026",
    "costs": "not applicable",
    "metrics": {
@@ -478,5 +478,5 @@
    "path": "experiments/HMD-X4-NEWS/result.json"
   }
  ],
- "updated_utc": "2026-12-02T06:40:39+00:00"
+ "updated_utc": "2026-12-06T03:21:50+00:00"
 }

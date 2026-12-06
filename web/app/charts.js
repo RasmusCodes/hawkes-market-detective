@@ -1,6 +1,6 @@
 // @ts-check
 /** Plotly wrappers that follow the host page's colours (light/dark), an SVG network renderer and KaTeX loading. */
-import { h } from "./ui.js?v=27c5a028c2";
+import { h } from "./ui.js?v=cbadf872a2";
 
 const PLOTLY = "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js";
 const KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";

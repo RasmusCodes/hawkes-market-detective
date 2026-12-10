@@ -3,7 +3,7 @@
 ## Intuition
 
 A point process is a random collection of times. Financial examples: trade executions, quote changes, days with
-a large price move, earnings releases, bankruptcy filings. We describe it by its counting process $N(t)$, the
+a large price move, earnings releases, bankruptcy filings. It is described by its counting process $N(t)$, the
 number of events in $[0, t]$, a step function that jumps by one at each event.
 
 The simplest model says events arrive *independently of each other* at a constant rate $\mu$: in any short

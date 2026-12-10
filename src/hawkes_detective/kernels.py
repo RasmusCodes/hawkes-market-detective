@@ -10,8 +10,8 @@ event). This normalisation makes the branching interpretation explicit and match
     power law     f(t) = theta c^theta / (t + c)^(1+theta)        Lomax / Omori; mean lag c/(theta-1) if theta>1
     histogram     f(t) = sum_b h_b 1[t in bin b] / width_b        non-parametric, sum h_b = 1
 
-For each kernel we provide the density, its integral F(t) = integral_0^t f (needed by the compensator), a
-sampler for the offspring delays (needed by the branching simulation) and the mean lag.
+Each kernel provides its density, its integral F(t) = integral_0^t f (needed by the compensator), a sampler
+for the offspring delays (needed by the branching simulation) and the mean lag.
 """
 from __future__ import annotations
 

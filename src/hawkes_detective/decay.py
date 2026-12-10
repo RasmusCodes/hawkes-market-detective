@@ -63,7 +63,7 @@ def decay_sums_loop(times, beta: float) -> np.ndarray:
               A_i = A_{i-1}                                       if t_i == t_{i-1}  (ties do not excite)
 
     The tie rule keeps A_i = sum over *strictly* earlier events. With ties, the "+1" of the previous
-    event must be held back until time moves on, so we carry a count of pending simultaneous events.
+    event must be held back until time moves on, so the loop carries a count of pending simultaneous events.
     """
     t = _as_sorted(times)
     n = t.size

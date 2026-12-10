@@ -5,11 +5,11 @@ Run with an environment that has tick installed (tick 0.8 needs `numpydoc` to pa
     .venv-ref/Scripts/python scripts/compare_with_tick.py
 
 The script writes tests/fixtures/tick_reference.json: the synthetic event data plus tick's log-likelihoods
-and estimates. tests/test_reference_tick.py then checks our engine against those frozen numbers on every
+and estimates. tests/test_reference_tick.py then checks this engine against those frozen numbers on every
 test run (CI included), without needing tick.
 
 Conventions (verified on a hand-computed example): tick's exponential kernel is phi(t) = alpha beta e^{-beta t},
-like ours; its loss is (-loglik - D*T) / n_jumps, so loglik = -(loss * n_jumps + D * T).
+the same convention as this engine; its loss is (-loglik - D*T) / n_jumps, so loglik = -(loss * n_jumps + D * T).
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def tick_mle(model, events, T, x0):
     """Maximise tick's own log-likelihood (loss + gradient from tick's C++ model) with SciPy's bounded L-BFGS-B.
 
     tick 0.8's BFGS solver rejects the positivity constraint, so tick's model is paired with a standard
-    optimiser here; the comparison is tick's likelihood vs ours, each at its own optimum.
+    optimiser here; the comparison is tick's likelihood vs this engine's, each at its own optimum.
     """
     from scipy import optimize
 
@@ -106,7 +106,7 @@ def main():
         "tick_fit": {"mu": np.ravel(em.baseline).tolist(), "kernel_heights": np.ravel(em.kernel[0, 0]).tolist()},
     }
 
-    # 5) cross-simulation: tick simulates, our engine estimates (checked in the test)
+    # 5) cross-simulation: tick simulates, this engine estimates (checked in the test)
     sim = SimuHawkesExpKernels(adjacency=np.array([[0.5]]), decays=np.array([[3.0]]), baseline=np.array([0.6]),
                                end_time=20000.0, seed=7, verbose=False)
     sim.simulate()

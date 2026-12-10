@@ -5,8 +5,8 @@ Testing "is there any excitation?" (alpha = 0) puts the null on the *boundary* o
 problem). The usual chi-square reference is then wrong:
   * one excitation weight on the boundary, other parameters identified: LR ~ 0.5 chi2_0 + 0.5 chi2_1
     (Self & Liang 1987), so p = 0.5 P(chi2_1 > LR);
-  * Hawkes vs Poisson with an unidentified decay: no simple limit; use a parametric bootstrap or, as we do
-    for the research questions, out-of-sample likelihood comparisons, which need no asymptotics at all.
+  * Hawkes vs Poisson with an unidentified decay: no simple limit; use a parametric bootstrap or, as the
+    research questions do, out-of-sample likelihood comparisons, which need no asymptotics at all.
 """
 from __future__ import annotations
 

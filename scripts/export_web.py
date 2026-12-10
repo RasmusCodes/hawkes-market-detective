@@ -28,9 +28,17 @@ PROC = ROOT / "data" / "processed"
 
 
 def write(name, obj, sources):
-    obj = {"generated_utc": utc_now(), "model_version": MODEL_VERSION, "source_experiments": sources, **obj}
-    (WEB / name).write_text(json.dumps(_clean(obj), separators=(",", ":")), encoding="utf-8")
-    print("wrote", name, (WEB / name).stat().st_size, "bytes")
+    """Write web/data/<name>; idempotent: if only generated_utc would change, the file is left as it is."""
+    obj = json.loads(json.dumps(_clean({"generated_utc": utc_now(), "model_version": MODEL_VERSION,
+                                        "source_experiments": sources, **obj})))
+    path = WEB / name
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        if {k: v for k, v in old.items() if k != "generated_utc"} == {k: v for k, v in obj.items() if k != "generated_utc"}:
+            print("unchanged", name)
+            return
+    path.write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8", newline="\n")
+    print("wrote", name, path.stat().st_size, "bytes")
 
 
 def rec(eid):
@@ -191,17 +199,21 @@ def export_golden():
 
 
 def copy_results():
-    dst = WEB / "results"
+    """Mirror results/ (JSON + CSV) into web/data/results for download; only changed files are rewritten."""
+    src, dst = ROOT / "results", WEB / "results"
+    wanted = {p.relative_to(src) for p in src.rglob("*") if p.is_file() and p.suffix in (".json", ".csv")}
     if dst.exists():
         for p in dst.rglob("*"):
-            if p.is_file():
+            if p.is_file() and p.relative_to(dst) not in wanted:
                 p.unlink()
-    for p in (ROOT / "results").rglob("*"):
-        if p.is_file() and p.suffix in (".json", ".csv"):
-            q = dst / p.relative_to(ROOT / "results")
+    n = 0
+    for rel in sorted(wanted):
+        s, q = src / rel, dst / rel
+        if not q.exists() or q.read_bytes() != s.read_bytes():
             q.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(p, q)
-    print("copied results ->", dst)
+            shutil.copyfile(s, q)
+            n += 1
+    print(f"results mirror: {n} of {len(wanted)} files updated")
 
 
 def main():

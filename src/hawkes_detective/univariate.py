@@ -394,7 +394,7 @@ def _profile_shape_se(family, shape, run) -> dict:
 def refit_baseline(model: HawkesModel, events, T1: float, T0: float, baseline: Baseline | None = None):
     """Re-estimate only the baseline on [T0, T1) with the excitation (kernel and weights) frozen.
 
-    Used for intraday out-of-sample tests: a morning cannot tell us the afternoon's seasonal level, so every
+    Used for intraday out-of-sample tests: a morning cannot reveal the afternoon's seasonal level, so every
     model gets its baseline re-fitted on the test window while the excitation parameters stay at their
     training values. The frozen excitation enters the solver as a fixed intensity offset.
     Returns (new model, log-likelihood on the window).

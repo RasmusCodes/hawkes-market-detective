@@ -42,9 +42,9 @@ files again, not because bankruptcies spread across firms or sectors.
 | Research terminal (vanilla ES modules, Plotly, KaTeX; no build step) | `web/` | JS engine vs Python golden values (14 checks) |
 | HTTP API and CLI | `api.py`, `cli.py` | API/CLI tests |
 
-The library cross-check: our log-likelihoods equal `tick`'s to 1e-7 relative error; fitted parameters agree with the
-optimum of `tick`'s likelihood to 1e-5 (univariate) and 5e-4 (3-node network); the non-parametric EM agrees within
-0.01; and our estimator recovers the parameters of paths simulated by `tick` (`scripts/compare_with_tick.py`,
+The library cross-check: the engine's log-likelihoods equal `tick`'s to 1e-7 relative error; fitted parameters agree
+with the optimum of `tick`'s likelihood to 1e-5 (univariate) and 5e-4 (3-node network); the non-parametric EM agrees
+within 0.01; and the estimator recovers the parameters of paths simulated by `tick` (`scripts/compare_with_tick.py`,
 `tests/test_reference_tick.py`).
 
 ## Quickstart

@@ -46,5 +46,5 @@ $[-b, T)$ and keep $[0, T)$; children of burn-in events still count.
 * `test_thinning_and_branching_agree`: the two simulators give the same mean count on [0, 200].
 * `test_cluster_sizes_follow_borel`: cluster sizes match the Borel distribution.
 * `test_multivariate_thinning_matches_rates`: event rates match $m = (I - G)^{-1}\mu$.
-* `tests/test_reference_tick.py::test_recovers_parameters_from_tick_simulation`: our estimator recovers the
+* `tests/test_reference_tick.py::test_recovers_parameters_from_tick_simulation`: the estimator recovers the
   parameters of a path simulated by `tick`'s own simulator, an independent implementation.

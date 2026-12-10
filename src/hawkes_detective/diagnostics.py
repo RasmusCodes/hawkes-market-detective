@@ -9,8 +9,9 @@ Uniform(0, 1). Misspecification shows up as:
 
 All tests are implemented from scratch and compared with scipy / statsmodels in the test-suite.
 Caveat (important with real data): the KS p-value assumes known parameters. With parameters estimated on
-the same data it is conservative-ish but not exact; with 10^5 events it will reject tiny departures. We
-therefore report KS statistics *out of sample* and compare models by their statistics, not only p-values.
+the same data it is conservative-ish but not exact; with 10^5 events it will reject tiny departures. The
+research therefore reports KS statistics *out of sample* and compares models by their statistics, not only
+p-values.
 """
 from __future__ import annotations
 

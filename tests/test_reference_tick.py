@@ -1,4 +1,4 @@
-"""Our engine vs the `tick` library (frozen outputs in tests/fixtures/tick_reference.json).
+"""This engine vs the `tick` library (frozen outputs in tests/fixtures/tick_reference.json).
 
 Regenerate the fixture with scripts/compare_with_tick.py in an environment that has tick + numpydoc.
 """
@@ -59,7 +59,7 @@ def test_sum_exponential_loglik(ref):
         m = U.HawkesModel(ConstantBaseline(), np.array([probe[0]]), basis, np.array(probe[1:]))
         assert abs(m.loglik(ev, T) - ll_tick) < 1e-7 * abs(ll_tick)
     fit = U.fit_hawkes(ev, T, family="sum_exponential", shape={"betas": c["decays"]})
-    # tick's model + L-BFGS-B stopped early on this problem; our optimum must be at least as good
+    # tick's model + L-BFGS-B stopped early on this problem; this engine's optimum must be at least as good
     assert fit.loglik >= c["tick_fit"]["loglik"] - 1e-6
 
 
@@ -68,7 +68,7 @@ def test_nonparametric_em_matches_histogram_mle(ref):
     ev = np.array(ref["univariate_exp"]["events"][0])
     edges = np.linspace(0, c["kernel_support"], c["kernel_size"] + 1)
     fit = U.fit_hawkes(ev, c["T"], family="histogram", shape={"edges": edges.tolist()})
-    heights = fit.model.theta / np.diff(edges)          # tick reports kernel heights, we estimate bin masses
+    heights = fit.model.theta / np.diff(edges)          # tick reports kernel heights, the engine estimates bin masses
     np.testing.assert_allclose(heights, c["tick_fit"]["kernel_heights"], atol=0.01)
     assert abs(fit.model.mu[0] - c["tick_fit"]["mu"][0]) < 0.003
 

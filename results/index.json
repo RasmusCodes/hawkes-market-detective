@@ -440,8 +440,8 @@
    "result_kind": "historical",
    "oos": false,
    "verdict": "Large-move days fall in the two sessions after an earnings release 8.1x more often than chance (median stock); controlling for releases moves the self-excitation estimate from 0.00 to 0.00.",
-   "created_utc": "2026-12-02T06:40:39+00:00",
-   "git_commit": "9cc3682",
+   "created_utc": "2026-12-09T12:11:42+00:00",
+   "git_commit": "f502c86",
    "period": "2009-2024",
    "costs": "not applicable",
    "metrics": {
@@ -478,5 +478,5 @@
    "path": "experiments/HMD-X4-NEWS/result.json"
   }
  ],
- "updated_utc": "2026-12-06T03:21:50+00:00"
+ "updated_utc": "2026-12-09T12:11:42+00:00"
 }

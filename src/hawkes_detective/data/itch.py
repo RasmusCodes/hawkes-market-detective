@@ -6,7 +6,7 @@ Nasdaq publishes full-day ITCH sample files (https://emi.nasdaq.com/ITCH/). Each
 messages of other symbols are skipped after reading three bytes, which keeps a pure-Python pass over a
 270-million-message day practical (a few minutes) with constant memory.
 
-For the selected symbols we rebuild the Nasdaq order book (A/F add, E/C execute, X cancel, D delete,
+For the selected symbols the extractor rebuilds the Nasdaq order book (A/F add, E/C execute, X cancel, D delete,
 U replace) to obtain:
   * trades: every execution (E at the resting order's price, C at its execution price when printable,
     P = executions against non-displayed orders), with the aggressor side inferred from the resting side

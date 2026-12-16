@@ -1,4 +1,4 @@
-"""Directional or merely correlated? Tests on estimated excitation networks (tutorial chapter 10).
+"""Directional or merely correlated? Tests on estimated excitation networks (tutorial chapter 6).
 
 Hawkes excitation alpha_de > 0 is "Granger causality for point processes": past type-e events raise the
 current type-d intensity beyond what type-d's own past and baseline explain (Eichler, Dahlhaus & Dueck
@@ -20,10 +20,11 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 
+from . import linear
 from .inference import lr_test_boundary
 from .multivariate import fit_multivariate
 
-__all__ = ["pairwise_lr_tests", "asymmetry_test", "placebo_shift_test"]
+__all__ = ["pairwise_lr_tests", "asymmetry_test", "placebo_shift_test", "placebo_shift_test_fast"]
 
 
 def pairwise_lr_tests(per_type, T1, T0=0.0, full_fit=None, pairs=None, **fit_kwargs) -> list[dict]:
@@ -64,7 +65,7 @@ def asymmetry_test(fit, d: int, e: int) -> dict:
 
 
 def placebo_shift_test(per_type, T1, d: int, e: int, T0: float = 0.0, n_shifts: int = 50, min_shift=None,
-                       rng: np.random.Generator | None = None, **fit_kwargs) -> dict:
+                       rng: np.random.Generator | None = None, shifts=None, **fit_kwargs) -> dict:
     """Null distribution of alpha_de when source e is circularly shifted by a random offset.
 
     The shift wraps the source's events around the window [T0, T1). It preserves the source's own
@@ -76,9 +77,10 @@ def placebo_shift_test(per_type, T1, d: int, e: int, T0: float = 0.0, n_shifts: 
     min_shift = 0.05 * span if min_shift is None else min_shift
     obs_fit = fit_multivariate([per_type[d], per_type[e]], T1, T0, **fit_kwargs)
     observed = float(obs_fit.model.branching_matrix[0, 1])
-    null = []
-    for _ in range(n_shifts):
-        s = rng.uniform(min_shift, span - min_shift)
+    null, offsets = [], []
+    for k in range(n_shifts if shifts is None else len(shifts)):
+        s = rng.uniform(min_shift, span - min_shift) if shifts is None else float(shifts[k])
+        offsets.append(float(s))
         src = per_type[e]
         src = src[(src >= T0) & (src < T1)]
         shifted = np.sort(T0 + np.mod(src - T0 + s, span))
@@ -87,4 +89,47 @@ def placebo_shift_test(per_type, T1, d: int, e: int, T0: float = 0.0, n_shifts: 
     null = np.array(null)
     p = (1 + np.sum(null >= observed)) / (1 + null.size)
     return {"target": d, "source": e, "observed": observed, "null_mean": float(null.mean()),
-            "null_q95": float(np.quantile(null, 0.95)), "p_value": float(p), "null": null.tolist()}
+            "null_q95": float(np.quantile(null, 0.95)), "p_value": float(p), "null": null.tolist(),
+            "shifts": offsets, "method": "refit_both_rows"}
+
+
+def placebo_shift_test_fast(per_type, T1, d: int, e: int, T0: float = 0.0, n_shifts: int = 1000, min_shift=None,
+                            rng: np.random.Generator | None = None, shifts=None, obs_fit=None, **fit_kwargs) -> dict:
+    """The placebo of ``placebo_shift_test`` with the target's decay held at its estimate on the unshifted data.
+
+    The two-node likelihood separates by target, so alpha_de depends only on target d's row: its baseline,
+    alpha_dd, alpha_de and its decay beta_d. The observed value comes from the usual two-node fit (decay profiled,
+    ``fit_kwargs`` as in the slow test). Under a shift only the source's decay sums change, so the null value is
+    one concave maximisation of target d's row with beta_d fixed, instead of two decay searches per shift.
+
+    ``shifts`` (optional) gives the offsets explicitly, e.g. to replay the offsets of an earlier slow run.
+    Pre-registration addendum 1 validates this against the slow test before it is used.
+    """
+    rng = rng or np.random.default_rng(0)
+    span = T1 - T0
+    min_shift = 0.05 * span if min_shift is None else min_shift
+    td = np.sort(np.asarray(per_type[d], dtype=float))
+    te = np.sort(np.asarray(per_type[e], dtype=float))
+    if obs_fit is None:
+        obs_fit = fit_multivariate([td, te], T1, T0, **fit_kwargs)
+    observed = float(obs_fit.model.branching_matrix[0, 1])
+    baseline, basis = obs_fit.model.baselines[0], obs_fit.model.bases[0]
+    B, K = baseline.n_params, basis.n_basis
+    sc = td[(td >= T0) & (td < T1)]
+    own = td[td < T1]                                    # the target's own past, history included
+    fixed_X = np.hstack([baseline.features(sc), basis.sums(own, sc)])
+    fixed_c = np.concatenate([baseline.exposure(T0, T1), basis.integrals(own, T0, T1)])
+    src = te[(te >= T0) & (te < T1)]
+    offsets = (rng.uniform(min_shift, span - min_shift, size=n_shifts) if shifts is None
+               else np.asarray(shifts, dtype=float))
+    null = np.empty(offsets.size)
+    for k, s in enumerate(offsets):
+        shifted = np.sort(T0 + np.mod(src - T0 + s, span))
+        X = np.hstack([fixed_X, basis.sums(shifted, sc)])
+        c = np.concatenate([fixed_c, basis.integrals(shifted, T0, T1)])
+        lf = linear.maximize(X, c)
+        null[k] = float(lf.theta[B + K: B + 2 * K].sum())
+    p = (1 + np.sum(null >= observed)) / (1 + null.size)
+    return {"target": d, "source": e, "observed": observed, "null_mean": float(null.mean()),
+            "null_q95": float(np.quantile(null, 0.95)), "p_value": float(p), "null": null.tolist(),
+            "shifts": offsets.tolist(), "method": "fixed_target_decay", "target_shape": basis.shape()}

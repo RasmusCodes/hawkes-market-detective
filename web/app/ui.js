@@ -15,7 +15,8 @@ export function h(tag, attrs, ...children) {
   if (m && m[2]) for (const part of m[2].match(/[.#][\w-]+/g) || []) {
     if (part[0] === ".") el.classList.add(part.slice(1)); else el.id = part.slice(1);
   }
-  if (attrs && (typeof attrs !== "object" || attrs instanceof Node || Array.isArray(attrs))) { children.unshift(attrs); attrs = null; }
+  // a first argument that is not a plain attribute object is a child (including 0, which must render as "0")
+  if (attrs != null && (typeof attrs !== "object" || attrs instanceof Node || Array.isArray(attrs))) { children.unshift(attrs); attrs = null; }
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);

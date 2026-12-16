@@ -8,11 +8,17 @@ Endpoints (all JSON unless noted; see docs/API.md):
     GET  /api/experiments/{id}/tables/{name}  one result table (CSV)
     POST /api/simulate                        simulate a univariate Hawkes path; returns events + intensity
     POST /api/fit                             fit Poisson / Hawkes models to posted event times
-The research terminal in web/ is served at / when present.
+    GET  /api/live/status                     live session status (or a summary of the saved snapshot)
+    GET  /api/live/snapshot                   full live snapshot, schema hmd-live-1.0 (aggregates only)
+    GET  /api/live/stream                     server-sent events: one status message per second
+    GET  /api/live/daily                      latest end-of-day burst alerts (results/live/daily_alerts.json)
+The research terminal in web/ is served at / when present. The live endpoints answer from the running session
+when the API is started by `hawkes-detective live ... --serve`, and from the saved snapshot otherwise.
 
 (No `from __future__ import annotations` here: FastAPI must see the request models as real classes, not
 strings, or it reads them as query parameters.)
 """
+import asyncio
 import json
 from pathlib import Path
 
@@ -28,13 +34,70 @@ from .kernels import ExpKernel, PowerLawKernel
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def create_app():
-    from fastapi import FastAPI, HTTPException
-    from fastapi.responses import FileResponse, PlainTextResponse
+def _snapshot_summary(snap: dict) -> dict:
+    keys = ("stream", "label", "n_events", "rate_last_minute", "alert_active", "n_alerts")
+    return {"session": snap.get("session"), "mode": snap.get("mode"), "running": False,
+            "generated_utc": snap.get("generated_utc"), "from_snapshot": True,
+            "streams": [{k: s.get(k) for k in keys} | {"params_version": (s.get("params") or {}).get("version"),
+                                                       "branching_ratio": (s.get("params") or {}).get("alpha")}
+                        for s in snap.get("streams", [])]}
+
+
+def create_app(live=None, snapshot_path=None):
+    """live: a running live.service.LiveService (optional); snapshot_path: saved snapshot used when there is none."""
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
     from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel, Field
 
     app = FastAPI(title="Hawkes Market Detective API", version=__version__)
+    snap_file = Path(snapshot_path) if snapshot_path else ROOT / "results" / "live" / "session_snapshot.json"
+
+    def saved_snapshot() -> dict:
+        if not snap_file.exists():
+            raise HTTPException(404, "no live session in this process and no saved snapshot")
+        d = json.loads(snap_file.read_text(encoding="utf-8"))
+        return d["session"] if isinstance(d.get("session"), dict) else d     # web/data/live.json wraps the snapshot
+
+    @app.get("/api/live/status")
+    def live_status():
+        return live.status() if live is not None else _snapshot_summary(saved_snapshot())
+
+    @app.get("/api/live/snapshot")
+    def live_snapshot():
+        return live.snapshot() if live is not None else saved_snapshot()
+
+    @app.get("/api/live/daily")
+    def live_daily():
+        p = ROOT / "results" / "live" / "daily_alerts.json"
+        if not p.exists():
+            raise HTTPException(404, "no daily alerts yet; run `hawkes-detective live daily`")
+        return json.loads(p.read_text(encoding="utf-8"))
+
+    @app.get("/api/live/stream")
+    async def live_stream(request: Request):
+        if live is None:
+            raise HTTPException(503, "no live session in this process; start one with `hawkes-detective live run --serve`")
+        q = live.subscribe()
+
+        async def gen():
+            try:
+                yield "retry: 3000\n\n"
+                yield f"data: {json.dumps(live.status())}\n\n"
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        msg = await asyncio.wait_for(q.get(), timeout=15)
+                    except asyncio.TimeoutError:
+                        yield ": keep-alive\n\n"
+                        continue
+                    yield f"data: {json.dumps(msg)}\n\n"
+            finally:
+                live.unsubscribe(q)
+
+        return StreamingResponse(gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     class SimRequest(BaseModel):
         family: str = Field("exponential", pattern="^(exponential|power_law)$")

@@ -2,7 +2,7 @@
 
 Every experiment writes results/experiments/<EXPERIMENT_ID>/result.json with
 
-    schema, experiment_id, title, question, result_kind (synthetic | historical | out_of_sample | backtest),
+    schema, experiment_id, title, question, result_kind (synthetic | historical | out_of_sample | backtest | live),
     oos (bool), costs, created_utc, package_version, model_version, git_commit, data (provenance of every dataset
     used: name, sha256, source, licence, rows), parameters, metrics (flat numbers), verdict, notes, tables (file
     names of the CSV tables written next to it)
@@ -128,17 +128,90 @@ def _update_index(rec: dict) -> None:
                 | {"metrics": rec["metrics"], "path": f"experiments/{rec['experiment_id']}/result.json"})
     exps.sort(key=lambda e: e["experiment_id"])
     exps = json.loads(json.dumps(_clean(exps)))
-    if exps == before and (RESULTS / "rts_experiments.json").exists():
-        return                                           # nothing changed: keep both files byte for byte
-    idx["experiments"] = exps
-    idx["updated_utc"] = utc_now()
-    _write_text(idx_path, json.dumps(_clean(idx), indent=1))
-    # mirror for the RTS quant terminal SDK (results/rts_experiments.json)
+    if exps != before:
+        idx["experiments"] = exps
+        idx["updated_utc"] = utc_now()
+        _write_text(idx_path, json.dumps(_clean(idx), indent=1))
+    write_rts_mirror(exps)
+
+
+# Headline statistics under the names the RTS quant terminal reads (t_stat, p_value, auc; hit_rate in percent). Only
+# where an experiment has a genuine single headline test. Entries are (alias, metric key[, scale]) from the record's
+# metrics, or (alias, "table", csv name, column, "min" | "max", rows) from one of its tables, where rows "new" keeps
+# the six addendum days. For experiments judged series by series, the headline is the weakest series: the largest
+# Holm-adjusted p-value and the smallest t-statistic. Experiments judged by counts or shares carry no alias.
+RTS_HEADLINE = {
+    "HMD-L1-LIVE-CRYPTO": [("t_stat", "nw_t_min")],
+    "HMD-M1-ITCH-MID": [("p_value", "table", "by_day_symbol", "H1_vs_P1_p_holm", "max", "new"),
+                        ("t_stat", "table", "by_day_symbol", "H1_vs_P1_t", "min", "new")],
+    "HMD-M1-ITCH-TRADES": [("p_value", "table", "by_day_symbol", "H1_vs_P1_p_holm", "max", "new"),
+                           ("t_stat", "table", "by_day_symbol", "H1_vs_P1_t", "min", "new")],
+    "HMD-M3-ITCH-DAYS": [("auc", "median_auc_hawkes_new")],
+    "HMD-M5-ITCH-BX-DAYS": [("t_stat", "pooled_nw_t_new")],
+    "HMD-M6-PLACEBO": [("p_value", "max_placebo_p")],
+    "HMD-M7-ITCH-TRANSFER": [("t_stat", "pooled_nw_t")],
+    "HMD-Q1-ITCH-MID": [("p_value", "table", "by_symbol", "H1_vs_P1_p_holm", "max", None),
+                        ("t_stat", "table", "by_symbol", "H1_vs_P1_t", "min", None)],
+    "HMD-Q1-ITCH-TRADES": [("p_value", "table", "by_symbol", "H1_vs_P1_p_holm", "max", None),
+                           ("t_stat", "table", "by_symbol", "H1_vs_P1_t", "min", None)],
+    "HMD-Q3-DAILY": [("t_stat", "test_t_hawkes_vs_ewma"), ("p_value", "test_p_hawkes_vs_ewma")],
+    "HMD-Q3-ITCH": [("auc", "median_auc_hawkes")],
+    "HMD-Q4-DAILY": [("t_stat", "oos_test_t_network_vs_own")],
+    "HMD-Q5-DAILY": [("t_stat", "pooled_fresh_t")],
+    "HMD-Q5-ITCH-BX": [("t_stat", "pooled_nw_t")],
+    "HMD-X1-BASELINE": [("p_value", "full_day_sign_test_p")],
+    "HMD-X1-BASELINE-DAYS": [("p_value", "full_day_sign_test_p_new")],
+    "HMD-X2-DIRECTION-DAILY": [("t_stat", "test_pooled_t"), ("hit_rate", "test_median_hit_rate", 100.0)],
+    "HMD-X2-DIRECTION-DAYS": [("t_stat", "t_net_new"), ("hit_rate", "median_hit_rate_model_new", 100.0)],
+    "HMD-X2-DIRECTION-ITCH": [("hit_rate", "median_hit_rate_model", 100.0)],
+    "HMD-X3-ALERTS-DAILY": [("t_stat", "test_precision_diff_z")],
+    "HMD-X4-CREDIT": [("t_stat", "t_H1_vs_P1_first")],
+    "HMD-X4-NEWS": [("t_stat", "earnings_t_H1s_vs_P1s")],
+}
+RTS_KIND = {"synthetic": "synthetic_demo", "historical": "statistical_study", "out_of_sample": "statistical_study",
+            "backtest": "historical_backtest", "live": "live"}
+ORIGINAL_ITCH_DAY = 20191230
+
+
+def _headline(e: dict) -> dict:
+    out = {}
+    for spec in RTS_HEADLINE.get(e["experiment_id"], []):
+        alias = spec[0]
+        if len(spec) >= 2 and spec[1] == "table":
+            _, _, name, col, how, rows = spec
+            p = RESULTS / "experiments" / e["experiment_id"] / f"{name}.csv"
+            if not p.exists():
+                continue
+            df = pd.read_csv(p)
+            if rows == "new":
+                df = df[df["day"] != ORIGINAL_ITCH_DAY]
+            v = df[col].max() if how == "max" else df[col].min()
+        else:
+            v = (e.get("metrics") or {}).get(spec[1])
+            if v is not None and len(spec) == 3:
+                v = v * spec[2]
+        if isinstance(v, (int, float, np.floating)) and v is not None and math.isfinite(float(v)):
+            out[alias] = float(v)
+    return out
+
+
+def write_rts_mirror(exps: list[dict]) -> None:
+    """results/rts_experiments.json in the format of the RTS quant terminal SDK (rts_sdk.log_experiment).
+
+    The terminal reads `metrics` with its own vocabulary, so each entry carries the headline aliases above next to
+    the record's own numeric metrics, and the terminal's result kinds (statistical_study, historical_backtest, live,
+    synthetic_demo). Written only when its content changes."""
     rts = []
-    for e in idx["experiments"]:
-        m = {k: v for k, v in (e.get("metrics") or {}).items() if isinstance(v, (int, float)) and v is not None}
-        rts.append({"name": f"{e['experiment_id']}: {e['title']}", "metrics": m, "oos": e["oos"], "costs": e["costs"],
-                    "result_kind": e["result_kind"], "period": e.get("period", ""), "hypothesis": e["question"],
-                    "verdict": e["verdict"], "dataset": e["experiment_id"].split("-")[1] if "-" in e["experiment_id"] else "",
+    for e in exps:
+        m = {k: v for k, v in (e.get("metrics") or {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+        m = _headline(e) | m
+        rts.append({"name": f"{e['experiment_id']}: {e['title']}", "metrics": m, "oos": e["oos"],
+                    "costs": "stated" if e["costs"] not in ("not applicable", "", None) else "not applicable",
+                    "costs_detail": e["costs"], "result_kind": RTS_KIND.get(e["result_kind"], e["result_kind"]),
+                    "period": e.get("period", ""), "hypothesis": e["question"], "verdict": e["verdict"],
+                    "dataset": e["experiment_id"].split("-")[1] if "-" in e["experiment_id"] else "",
                     "logged": e["created_utc"]})
-    _write_text(RESULTS / "rts_experiments.json", json.dumps(_clean(rts), indent=1))
+    text = json.dumps(_clean(rts), indent=1)
+    path = RESULTS / "rts_experiments.json"
+    if not path.exists() or path.read_text(encoding="utf-8").replace("\r\n", "\n") != text:
+        _write_text(path, text)

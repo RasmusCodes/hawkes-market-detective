@@ -29,6 +29,7 @@ SYMBOLS = ["NVDA", "AMD", "INTC", "MU", "AVGO", "QCOM", "TXN", "AMAT", "LRCX", "
 NETWORK = ["NVDA", "AMD", "INTC", "MU", "AVGO", "QCOM", "TXN", "AMAT", "LRCX", "KLAC", "ADI", "MCHP",
            "SMH", "SOXX", "QQQ", "SPY"]
 MULTI_BETAS = [1000.0, 1000.0 / 30.0, 1.0, 1.0 / 30.0]          # 1 ms, 30 ms, 1 s, 30 s
+POWER_LAW_NAMES = ("AMD", "NVDA", "MU", "INTC", "QCOM", "AMAT")  # the six busiest semiconductor names on 2019-12-30
 
 
 def base_pw():
@@ -100,7 +101,7 @@ def q1_series(t: np.ndarray, with_powerlaw: bool = False) -> dict:
 def run_q1(kind="trades"):
     times = load_times("nasdaq", kind)
     rows = []
-    pl_names = {"AMD", "NVDA", "MU", "INTC", "QCOM", "AMAT"}
+    pl_names = set(POWER_LAW_NAMES)
     for s in SYMBOLS:
         print(f"  Q1 {kind} {s}", flush=True)
         r = q1_series(times[s], with_powerlaw=(kind == "trades" and s in pl_names))
@@ -133,29 +134,36 @@ def run_q1(kind="trades"):
     return df
 
 
+def q2_symbol(t: np.ndarray, s: str) -> tuple[dict, list[dict]]:
+    """Within-day stability for one symbol: H1 on the whole session vs separate fits on 13 half-hour windows."""
+    pooled = U.fit_hawkes(t, DAY, baseline=base_pw())
+    ll_sum = 0.0
+    alphas, betas, windows = [], [], []
+    for w in range(13):
+        a, b = BIN_EDGES[w], BIN_EDGES[w + 1]
+        f = U.fit_hawkes(t, b, a, baseline=ConstantBaseline(), history=t[t < a])
+        ll_sum += f.loglik
+        alphas.append(f.branching_ratio)
+        betas.append(f.kernel.beta)
+        windows.append({"symbol": s, "window": w, "start_s": a, "n": f.n_events, "branching": f.branching_ratio,
+                        "se_branching": f.se["theta"][0], "beta": f.kernel.beta, "mu": float(f.model.mu[0])})
+    lr = 2 * (ll_sum - pooled.loglik)
+    alphas = np.array(alphas)
+    row = {"symbol": s, "pooled_branching": pooled.branching_ratio, "pooled_beta": pooled.kernel.beta,
+           "lr": lr, "df": 24, "p_value": float(stats.chi2.sf(max(lr, 0), 24)),
+           "branching_min": alphas.min(), "branching_max": alphas.max(),
+           "branching_cv": float(alphas.std(ddof=1) / alphas.mean()), "beta_min": min(betas), "beta_max": max(betas)}
+    return row, windows
+
+
 def run_q2():
     times = load_times("nasdaq", "trades")
     rows, windows = [], []
     for s in SYMBOLS:
         print(f"  Q2 {s}", flush=True)
-        t = times[s]
-        pooled = U.fit_hawkes(t, DAY, baseline=base_pw())
-        ll_sum = 0.0
-        alphas, betas = [], []
-        for w in range(13):
-            a, b = BIN_EDGES[w], BIN_EDGES[w + 1]
-            f = U.fit_hawkes(t, b, a, baseline=ConstantBaseline(), history=t[t < a])
-            ll_sum += f.loglik
-            alphas.append(f.branching_ratio)
-            betas.append(f.kernel.beta)
-            windows.append({"symbol": s, "window": w, "start_s": a, "n": f.n_events, "branching": f.branching_ratio,
-                            "se_branching": f.se["theta"][0], "beta": f.kernel.beta, "mu": float(f.model.mu[0])})
-        lr = 2 * (ll_sum - pooled.loglik)
-        alphas = np.array(alphas)
-        rows.append({"symbol": s, "pooled_branching": pooled.branching_ratio, "pooled_beta": pooled.kernel.beta,
-                     "lr": lr, "df": 24, "p_value": float(stats.chi2.sf(max(lr, 0), 24)),
-                     "branching_min": alphas.min(), "branching_max": alphas.max(),
-                     "branching_cv": float(alphas.std(ddof=1) / alphas.mean()), "beta_min": min(betas), "beta_max": max(betas)})
+        row, w = q2_symbol(times[s], s)
+        rows.append(row)
+        windows.extend(w)
     df = pd.DataFrame(rows)
     wdf = pd.DataFrame(windows)
     rej = int((df.p_value < 0.01).sum())
@@ -173,18 +181,24 @@ def run_q2():
     return df, wdf
 
 
+def misspec_symbol(t: np.ndarray, s: str) -> list[dict]:
+    """Branching ratio with a constant vs a 30-minute baseline, full day and training window."""
+    rows = []
+    for label, T1 in (("full_day", DAY), ("train", SPLIT)):
+        tt = t[t < T1]
+        h0 = U.fit_hawkes(tt, T1, baseline=ConstantBaseline())
+        h1 = U.fit_hawkes(tt, T1, baseline=PiecewiseBaseline(BIN_EDGES[BIN_EDGES <= T1]))
+        rows.append({"symbol": s, "window": label, "branching_const": h0.branching_ratio,
+                     "branching_seasonal": h1.branching_ratio, "diff": h0.branching_ratio - h1.branching_ratio,
+                     "ll_const": h0.loglik, "ll_seasonal": h1.loglik})
+    return rows
+
+
 def run_baseline_misspec():
     times = load_times("nasdaq", "trades")
     rows = []
     for s in SYMBOLS:
-        t = times[s]
-        for label, T1 in (("full_day", DAY), ("train", SPLIT)):
-            tt = t[t < T1]
-            h0 = U.fit_hawkes(tt, T1, baseline=ConstantBaseline())
-            h1 = U.fit_hawkes(tt, T1, baseline=PiecewiseBaseline(BIN_EDGES[BIN_EDGES <= T1]))
-            rows.append({"symbol": s, "window": label, "branching_const": h0.branching_ratio,
-                         "branching_seasonal": h1.branching_ratio, "diff": h0.branching_ratio - h1.branching_ratio,
-                         "ll_const": h0.loglik, "ll_seasonal": h1.loglik})
+        rows.extend(misspec_symbol(times[s], s))
     df = pd.DataFrame(rows)
     out = {}
     for w in ("full_day", "train"):
@@ -201,49 +215,51 @@ def run_baseline_misspec():
     return df
 
 
+def q3_symbol(t: np.ndarray, s: str, horizon=60.0, step=10.0) -> dict:
+    """Next-`horizon` trade count from the frozen morning Hawkes model vs an EWMA of past counts."""
+    train = t[t < SPLIT]
+    h0 = U.fit_hawkes(train, SPLIT, baseline=ConstantBaseline())
+    k = h0.kernel
+    grid = np.arange(SPLIT, DAY - horizon + 1e-9, step)
+    lam = h0.model.intensity(t, grid)
+    mu = float(h0.model.mu[0])
+    if k.alpha < 1:
+        from ..forecast import expected_count_exp
+        pred_h = expected_count_exp(lam, mu, k.alpha, k.beta, horizon)
+    else:
+        pred_h = lam * horizon
+    realized = np.searchsorted(t, grid + horizon, side="left") - np.searchsorted(t, grid, side="right")
+    # EWMA of past counts (half-life = horizon), using only events before each grid point
+    hl = horizon
+    from ..decay import decay_sums
+    b = math.log(2) / hl
+    pred_e = decay_sums(t, grid, b) * b * horizon       # exponentially weighted rate x horizon
+    # training-window distribution of 60-s counts defines the burst threshold
+    gtr = np.arange(0, SPLIT - horizon + 1e-9, step)
+    ctr = np.searchsorted(t, gtr + horizon, side="left") - np.searchsorted(t, gtr, side="right")
+    thr = np.quantile(ctr, 0.9)
+    y = realized > thr
+    from ..metrics import auc
+    # exploratory (not pre-registered): the multi-scale kernel (1 ms ... 30 s), constant baseline, frozen
+    hm = U.fit_hawkes(train, SPLIT, family="sum_exponential", shape={"betas": MULTI_BETAS}, baseline=ConstantBaseline())
+    th = hm.model.theta
+    if th.sum() < 1:
+        from ..forecast import expected_count_sumexp
+        m0 = hm.model.basis.sums(t, grid) * th[None, :]
+        pred_m = expected_count_sumexp(float(hm.model.mu[0]), th, MULTI_BETAS, m0, horizon)
+    else:
+        pred_m = hm.model.intensity(t, grid) * horizon
+    return {"symbol": s, "spearman_hawkes": stats.spearmanr(pred_h, realized).statistic,
+            "spearman_ewma": stats.spearmanr(pred_e, realized).statistic,
+            "spearman_multiscale": stats.spearmanr(pred_m, realized).statistic,
+            "auc_hawkes": auc(y, pred_h), "auc_ewma": auc(y, pred_e), "auc_multiscale": auc(y, pred_m),
+            "burst_rate": float(y.mean()), "threshold": float(thr), "h0_mean_lag_ms": 1000.0 / k.beta,
+            "multiscale_weights": ";".join(f"{x:.3f}" for x in th)}
+
+
 def run_q3_intraday(horizon=60.0, step=10.0):
     times = load_times("nasdaq", "trades")
-    rows = []
-    for s in SYMBOLS:
-        t = times[s]
-        train = t[t < SPLIT]
-        h0 = U.fit_hawkes(train, SPLIT, baseline=ConstantBaseline())
-        k = h0.kernel
-        grid = np.arange(SPLIT, DAY - horizon + 1e-9, step)
-        lam = h0.model.intensity(t, grid)
-        mu = float(h0.model.mu[0])
-        if k.alpha < 1:
-            from ..forecast import expected_count_exp
-            pred_h = expected_count_exp(lam, mu, k.alpha, k.beta, horizon)
-        else:
-            pred_h = lam * horizon
-        realized = np.searchsorted(t, grid + horizon, side="left") - np.searchsorted(t, grid, side="right")
-        # EWMA of past counts (half-life = horizon), using only events before each grid point
-        hl = horizon
-        from ..decay import decay_sums
-        b = math.log(2) / hl
-        pred_e = decay_sums(t, grid, b) * b * horizon       # exponentially weighted rate x horizon
-        # training-window distribution of 60-s counts defines the burst threshold
-        gtr = np.arange(0, SPLIT - horizon + 1e-9, step)
-        ctr = np.searchsorted(t, gtr + horizon, side="left") - np.searchsorted(t, gtr, side="right")
-        thr = np.quantile(ctr, 0.9)
-        y = realized > thr
-        from ..metrics import auc
-        # exploratory (not pre-registered): the multi-scale kernel (1 ms ... 30 s), constant baseline, frozen
-        hm = U.fit_hawkes(train, SPLIT, family="sum_exponential", shape={"betas": MULTI_BETAS}, baseline=ConstantBaseline())
-        th = hm.model.theta
-        if th.sum() < 1:
-            from ..forecast import expected_count_sumexp
-            m0 = hm.model.basis.sums(t, grid) * th[None, :]
-            pred_m = expected_count_sumexp(float(hm.model.mu[0]), th, MULTI_BETAS, m0, horizon)
-        else:
-            pred_m = hm.model.intensity(t, grid) * horizon
-        rows.append({"symbol": s, "spearman_hawkes": stats.spearmanr(pred_h, realized).statistic,
-                     "spearman_ewma": stats.spearmanr(pred_e, realized).statistic,
-                     "spearman_multiscale": stats.spearmanr(pred_m, realized).statistic,
-                     "auc_hawkes": auc(y, pred_h), "auc_ewma": auc(y, pred_e), "auc_multiscale": auc(y, pred_m),
-                     "burst_rate": float(y.mean()), "threshold": float(thr), "h0_mean_lag_ms": 1000.0 / k.beta,
-                     "multiscale_weights": ";".join(f"{x:.3f}" for x in th)})
+    rows = [q3_symbol(times[s], s, horizon, step) for s in SYMBOLS]
     df = pd.DataFrame(rows)
     d = df.spearman_hawkes - df.spearman_ewma
     metrics = {"median_spearman_hawkes": float(df.spearman_hawkes.median()),
@@ -267,23 +283,25 @@ def run_q3_intraday(horizon=60.0, step=10.0):
     return df
 
 
+def alerts_symbol(t: np.ndarray, s: str, threshold=3.0, horizon=300.0) -> dict:
+    """Alert when the frozen morning intensity is `threshold` x its training mean; next-`horizon` activity lift."""
+    train = t[t < SPLIT]
+    h0 = U.fit_hawkes(train, SPLIT, baseline=ConstantBaseline())
+    lam_bar = train.size / SPLIT
+    grid = np.arange(SPLIT, DAY - horizon + 1e-9, 1.0)
+    lam = h0.model.intensity(t, grid)
+    flag = lam / lam_bar >= threshold
+    nxt = np.searchsorted(t, grid + horizon, side="left") - np.searchsorted(t, grid, side="right")
+    rate = nxt / horizon
+    return {"symbol": s, "alert_share": float(flag.mean()),
+            "next5_rate_alert": float(rate[flag].mean()) if flag.any() else float("nan"),
+            "next5_rate_no_alert": float(rate[~flag].mean()),
+            "lift": float(rate[flag].mean() / rate[~flag].mean()) if flag.any() else float("nan")}
+
+
 def run_alerts_intraday(threshold=3.0, horizon=300.0):
     times = load_times("nasdaq", "trades")
-    rows = []
-    for s in SYMBOLS:
-        t = times[s]
-        train = t[t < SPLIT]
-        h0 = U.fit_hawkes(train, SPLIT, baseline=ConstantBaseline())
-        lam_bar = train.size / SPLIT
-        grid = np.arange(SPLIT, DAY - horizon + 1e-9, 1.0)
-        lam = h0.model.intensity(t, grid)
-        flag = lam / lam_bar >= threshold
-        nxt = np.searchsorted(t, grid + horizon, side="left") - np.searchsorted(t, grid, side="right")
-        rate = nxt / horizon
-        rows.append({"symbol": s, "alert_share": float(flag.mean()),
-                     "next5_rate_alert": float(rate[flag].mean()) if flag.any() else float("nan"),
-                     "next5_rate_no_alert": float(rate[~flag].mean()),
-                     "lift": float(rate[flag].mean() / rate[~flag].mean()) if flag.any() else float("nan")})
+    rows = [alerts_symbol(times[s], s, threshold, horizon) for s in SYMBOLS]
     df = pd.DataFrame(rows)
     metrics = {"median_alert_share": float(df.alert_share.median()), "median_lift": float(df.lift.median()),
                "n_lift_above_1": int((df.lift > 1).sum())}
@@ -299,58 +317,62 @@ def run_alerts_intraday(threshold=3.0, horizon=300.0):
 def run_direction_intraday(p_enter=0.6, fee_per_share=0.003):
     """Two-type up/down Hawkes on mid-price changes: sign of the next change, and a taker rule net of costs."""
     mids = pd.read_parquet(PROC / "itch_nasdaq_mid.parquet")
-    rows, trades_all = [], []
-    for s in SYMBOLS:
-        g = mids[mids.symbol == s].sort_values("t")
-        t = g.t.to_numpy()
-        dirn = g.direction.to_numpy()
-        up, dn = np.sort(t[dirn > 0]), np.sort(t[dirn < 0])
-        fit = M.fit_multivariate([up, dn], SPLIT, baselines=ConstantBaseline(), decay="per_target")
-        # refit baselines on the test window (pre-registered intraday rule), excitation frozen
-        model = fit.model
-        new_mu = []
-        for d in range(2):
-            src = [up, dn]
-            hm = U.HawkesModel(ConstantBaseline(), model.mu[d], None, None)
-            Xoff = sum(model.bases[d].sums(src[e], src[d][(src[d] >= SPLIT) & (src[d] < DAY)]) @ model.theta[d, e] for e in range(2))
-            oexp = sum(float(model.bases[d].integrals(src[e], SPLIT, DAY) @ model.theta[d, e]) for e in range(2))
-            from .. import linear
-            sc = src[d][(src[d] >= SPLIT) & (src[d] < DAY)]
-            lf = linear.maximize(np.ones((sc.size, 1)), np.array([DAY - SPLIT]), offset=Xoff, offset_exposure=oexp)
-            new_mu.append(lf.theta)
-        model = M.MultiHawkesModel(model.baselines, new_mu, model.bases, model.theta, ["up", "down"])
-        test_idx = np.where((t >= SPLIT) & (t < DAY))[0]
-        test_idx = test_idx[test_idx < t.size - 1]
-        q = t[test_idx] + 1e-9                         # just after event i (its own jump included)
-        lam = model.intensity([up, dn], q)
-        mu_vec = np.array([float(model.mu[0][0]), float(model.mu[1][0])])
-        from ..forecast import next_mark_probability_exp
-        p_up = next_mark_probability_exp(mu_vec, lam - mu_vec[None, :],
-                                         [model.bases[0].beta, model.bases[1].beta])[:, 0]
-        p_up_instant = lam[:, 0] / lam.sum(axis=1)
-        nxt = dirn[test_idx + 1]
-        hit_model = float(np.mean(np.where(p_up > 0.5, 1, -1) == nxt))
-        hit_instant = float(np.mean(np.where(p_up_instant > 0.5, 1, -1) == nxt))
-        hit_reverse = float(np.mean(-dirn[test_idx] == nxt))
-        brier_model = float(np.mean((p_up - (nxt > 0)) ** 2))
-        # taker strategy: buy at the ask (sell at the bid) right after event i, unwind at the next change
-        mid = g.mid2.to_numpy() / 2.0 / 1e4
-        spr = g.spread.to_numpy() / 1e4
-        pos = np.where(p_up > p_enter, 1, np.where(p_up < 1 - p_enter, -1, 0))
-        gross = pos * (mid[test_idx + 1] - mid[test_idx])
-        cost = np.abs(pos) * (spr[test_idx] / 2 + spr[test_idx + 1] / 2 + 2 * fee_per_share)
-        net = gross - cost
-        traded = pos != 0
-        nw = Dg.newey_west_tstat(net[traded]) if traded.sum() > 10 else {"t": float("nan"), "mean": float("nan")}
-        rows.append({"symbol": s, "n_test_changes": int(test_idx.size), "alpha_up_up": model.theta[0, 0].sum(),
-                     "alpha_up_from_down": model.theta[0, 1].sum(), "alpha_down_from_up": model.theta[1, 0].sum(),
-                     "alpha_down_down": model.theta[1, 1].sum(), "hit_rate_model": hit_model,
-                     "hit_rate_instant_ratio": hit_instant, "brier_model": brier_model,
-                     "hit_rate_reverse_last": hit_reverse, "n_trades": int(traded.sum()),
-                     "gross_per_trade_usd": float(gross[traded].mean()) if traded.any() else float("nan"),
-                     "net_per_trade_usd": float(net[traded].mean()) if traded.any() else float("nan"),
-                     "net_t": nw["t"], "median_spread_usd": float(np.median(spr))})
-    df = pd.DataFrame(rows)
+    rows = [direction_symbol(mids[mids.symbol == s].sort_values("t"), s, p_enter, fee_per_share) for s in SYMBOLS]
+    return _direction_record(pd.DataFrame(rows), p_enter)
+
+
+def direction_symbol(g: pd.DataFrame, s: str, p_enter=0.6, fee_per_share=0.003) -> dict:
+    """One symbol's mid-price changes (sorted by t): fit on the morning, call the next move in the afternoon."""
+    from .. import linear
+    from ..forecast import next_mark_probability_exp
+    t = g.t.to_numpy()
+    dirn = g.direction.to_numpy()
+    up, dn = np.sort(t[dirn > 0]), np.sort(t[dirn < 0])
+    fit = M.fit_multivariate([up, dn], SPLIT, baselines=ConstantBaseline(), decay="per_target")
+    # refit baselines on the test window (pre-registered intraday rule), excitation frozen
+    model = fit.model
+    new_mu = []
+    src = [up, dn]
+    for d in range(2):
+        sc = src[d][(src[d] >= SPLIT) & (src[d] < DAY)]
+        Xoff = sum(model.bases[d].sums(src[e], sc) @ model.theta[d, e] for e in range(2))
+        oexp = sum(float(model.bases[d].integrals(src[e], SPLIT, DAY) @ model.theta[d, e]) for e in range(2))
+        lf = linear.maximize(np.ones((sc.size, 1)), np.array([DAY - SPLIT]), offset=Xoff, offset_exposure=oexp)
+        new_mu.append(lf.theta)
+    model = M.MultiHawkesModel(model.baselines, new_mu, model.bases, model.theta, ["up", "down"])
+    test_idx = np.where((t >= SPLIT) & (t < DAY))[0]
+    test_idx = test_idx[test_idx < t.size - 1]
+    q = t[test_idx] + 1e-9                         # just after event i (its own jump included)
+    lam = model.intensity([up, dn], q)
+    mu_vec = np.array([float(model.mu[0][0]), float(model.mu[1][0])])
+    p_up = next_mark_probability_exp(mu_vec, lam - mu_vec[None, :],
+                                     [model.bases[0].beta, model.bases[1].beta])[:, 0]
+    p_up_instant = lam[:, 0] / lam.sum(axis=1)
+    nxt = dirn[test_idx + 1]
+    hit_model = float(np.mean(np.where(p_up > 0.5, 1, -1) == nxt))
+    hit_instant = float(np.mean(np.where(p_up_instant > 0.5, 1, -1) == nxt))
+    hit_reverse = float(np.mean(-dirn[test_idx] == nxt))
+    brier_model = float(np.mean((p_up - (nxt > 0)) ** 2))
+    # taker strategy: buy at the ask (sell at the bid) right after event i, unwind at the next change
+    mid = g.mid2.to_numpy() / 2.0 / 1e4
+    spr = g.spread.to_numpy() / 1e4
+    pos = np.where(p_up > p_enter, 1, np.where(p_up < 1 - p_enter, -1, 0))
+    gross = pos * (mid[test_idx + 1] - mid[test_idx])
+    cost = np.abs(pos) * (spr[test_idx] / 2 + spr[test_idx + 1] / 2 + 2 * fee_per_share)
+    net = gross - cost
+    traded = pos != 0
+    nw = Dg.newey_west_tstat(net[traded]) if traded.sum() > 10 else {"t": float("nan"), "mean": float("nan")}
+    return {"symbol": s, "n_test_changes": int(test_idx.size), "alpha_up_up": model.theta[0, 0].sum(),
+            "alpha_up_from_down": model.theta[0, 1].sum(), "alpha_down_from_up": model.theta[1, 0].sum(),
+            "alpha_down_down": model.theta[1, 1].sum(), "hit_rate_model": hit_model,
+            "hit_rate_instant_ratio": hit_instant, "brier_model": brier_model,
+            "hit_rate_reverse_last": hit_reverse, "n_trades": int(traded.sum()),
+            "gross_per_trade_usd": float(gross[traded].mean()) if traded.any() else float("nan"),
+            "net_per_trade_usd": float(net[traded].mean()) if traded.any() else float("nan"),
+            "net_t": nw["t"], "median_spread_usd": float(np.median(spr))}
+
+
+def _direction_record(df: pd.DataFrame, p_enter: float) -> pd.DataFrame:
     metrics = {"median_hit_rate_model": float(df.hit_rate_model.median()),
                "median_hit_rate_instant_ratio": float(df.hit_rate_instant_ratio.median()),
                "n_model_beats_reverse_rule": int((df.hit_rate_model > df.hit_rate_reverse_last).sum()),
@@ -372,27 +394,37 @@ def run_direction_intraday(p_enter=0.6, fee_per_share=0.003):
     return df
 
 
-def run_q4_intraday(n_shifts=20):
-    times = load_times("nasdaq", "trades")
-    per = [times[s] for s in NETWORK]
+KEY_PAIRS = [("NVDA", "SMH"), ("NVDA", "QQQ"), ("AMD", "SMH"), ("SPY", "QQQ"), ("NVDA", "AMD")]
+ETFS = ("SMH", "SOXX", "QQQ", "SPY")
+
+
+def network_fit_and_lr(per: list[np.ndarray]) -> tuple:
+    """16-node exponential Hawkes on one full session, and LR tests of every ETF -> stock and stock -> ETF link
+    (Holm within the session)."""
+    from ..causality import pairwise_lr_tests
     D = len(per)
-    print("  Q4 intraday: full network fit", flush=True)
     full = M.fit_multivariate(per, DAY, baselines=base_pw(), decay="per_target", names=NETWORK, n_grid=16)
-    G = full.model.branching_matrix
-    se = np.sqrt(np.nansum(full.se_theta ** 2, axis=2))
-    etf = [NETWORK.index(x) for x in ("SMH", "SOXX", "QQQ", "SPY")]
+    etf = [NETWORK.index(x) for x in ETFS]
     stocks = [i for i in range(D) if i not in etf]
     pairs = [(s_, e_) for e_ in etf for s_ in stocks] + [(e_, s_) for e_ in etf for s_ in stocks]
-    from ..causality import pairwise_lr_tests
-    print("  Q4 intraday: LR tests", flush=True)
     lr = pairwise_lr_tests(per, DAY, full_fit=full, pairs=pairs, baselines=base_pw())
     lr_df = pd.DataFrame(lr)
     lr_df["target_name"] = [NETWORK[i] for i in lr_df.target]
     lr_df["source_name"] = [NETWORK[i] for i in lr_df.source]
     lr_df["direction"] = ["ETF->stock" if s_ in etf else "stock->ETF" for s_ in lr_df.source]
     lr_df["p_holm"] = inference.holm(lr_df.p_value.to_numpy())
+    return full, lr_df
+
+
+def run_q4_intraday(n_shifts=20):
+    times = load_times("nasdaq", "trades")
+    per = [times[s] for s in NETWORK]
+    print("  Q4 intraday: full network fit and LR tests", flush=True)
+    full, lr_df = network_fit_and_lr(per)
+    G = full.model.branching_matrix
+    se = np.sqrt(np.nansum(full.se_theta ** 2, axis=2))
     asym = []
-    key_pairs = [("NVDA", "SMH"), ("NVDA", "QQQ"), ("AMD", "SMH"), ("SPY", "QQQ"), ("NVDA", "AMD")]
+    key_pairs = KEY_PAIRS
     rng = np.random.default_rng(20261128)
     for a, b in key_pairs:
         i, j = NETWORK.index(a), NETWORK.index(b)
@@ -431,6 +463,26 @@ def run_q4_intraday(n_shifts=20):
     return full, lr_df, asym_df
 
 
+def transfer_symbol(train_src: np.ndarray, tb: np.ndarray, s: str) -> tuple[dict, np.ndarray]:
+    """Excitation fitted on `train_src`'s morning (09:30-13:00), frozen, scored on the full session `tb` (another
+    venue or another day) with every model's baseline re-estimated there. Returns the row and the per-block
+    H1 - P1 log-likelihood differences (78 five-minute blocks)."""
+    train = train_src[train_src < SPLIT]
+    fits = {"P1": U.fit_poisson(train, SPLIT, baseline=base_pw()), "H1": U.fit_hawkes(train, SPLIT, baseline=base_pw()),
+            "P0": U.fit_poisson(train, SPLIT, baseline=ConstantBaseline()),
+            "H0": U.fit_hawkes(train, SPLIT, baseline=ConstantBaseline())}
+    oos = _oos_models(tb, fits, T0=0.0, T1=DAY, blocks=BLOCKS_DAY)
+    d = oos["H1"]["blocks"] - oos["P1"]["blocks"]
+    nw = Dg.newey_west_tstat(d)
+    own = U.fit_hawkes(tb, DAY, baseline=base_pw())
+    row = {"symbol": s, "n_bx": int(tb.size), "gain_per_event_H1_vs_P1": (oos["H1"]["ll"] - oos["P1"]["ll"]) / tb.size,
+           "t_H1_vs_P1": nw["t"], "gain_per_event_H0_vs_P0": (oos["H0"]["ll"] - oos["P0"]["ll"]) / tb.size,
+           "bx_branching": own.branching_ratio, "bx_branching_lo": own.branching_ratio - 1.96 * own.se["theta"][0],
+           "bx_branching_hi": own.branching_ratio + 1.96 * own.se["theta"][0],
+           "nq_branching": fits["H1"].branching_ratio}
+    return row, d
+
+
 def run_q5_bx():
     nq = load_times("nasdaq", "trades")
     bx = load_times("bx", "trades")
@@ -440,20 +492,9 @@ def run_q5_bx():
         tb = bx.get(s, np.array([]))
         if tb.size < 100:
             continue
-        train = nq[s][nq[s] < SPLIT]
-        fits = {"P1": U.fit_poisson(train, SPLIT, baseline=base_pw()), "H1": U.fit_hawkes(train, SPLIT, baseline=base_pw()),
-                "P0": U.fit_poisson(train, SPLIT, baseline=ConstantBaseline()),
-                "H0": U.fit_hawkes(train, SPLIT, baseline=ConstantBaseline())}
-        oos = _oos_models(tb, fits, T0=0.0, T1=DAY, blocks=BLOCKS_DAY)
-        d = oos["H1"]["blocks"] - oos["P1"]["blocks"]
+        row, d = transfer_symbol(nq[s], tb, s)
         blocks_total = d if blocks_total is None else blocks_total + d
-        nw = Dg.newey_west_tstat(d)
-        own = U.fit_hawkes(tb, DAY, baseline=base_pw())
-        rows.append({"symbol": s, "n_bx": int(tb.size), "gain_per_event_H1_vs_P1": (oos["H1"]["ll"] - oos["P1"]["ll"]) / tb.size,
-                     "t_H1_vs_P1": nw["t"], "gain_per_event_H0_vs_P0": (oos["H0"]["ll"] - oos["P0"]["ll"]) / tb.size,
-                     "bx_branching": own.branching_ratio, "bx_branching_lo": own.branching_ratio - 1.96 * own.se["theta"][0],
-                     "bx_branching_hi": own.branching_ratio + 1.96 * own.se["theta"][0],
-                     "nq_branching": fits["H1"].branching_ratio})
+        rows.append(row)
     df = pd.DataFrame(rows)
     pooled = Dg.newey_west_tstat(blocks_total)
     share = float((df.gain_per_event_H1_vs_P1 > 0).mean())

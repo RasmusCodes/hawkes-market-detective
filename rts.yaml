@@ -1,7 +1,8 @@
 # RTS quant terminal manifest (optional). See quant-terminal/sdk/rts_sdk.py.
 name: "Hawkes Market Detective"
 category: "quant_trading"
-summary: "Hawkes processes for financial events from scratch; pre-registered out-of-sample tests on Nasdaq ITCH trades, CRSP daily large moves and SEC EDGAR news and credit events. No tradable edge claimed."
+summary: "Hawkes processes for financial events from scratch; pre-registered out-of-sample tests on seven days of Nasdaq ITCH trades, CRSP daily large moves and SEC EDGAR news and credit events, plus a live monitor on public crypto trade feeds. No tradable edge claimed."
+experiments: "sdk_only"
 companies: ["NVDA", "AMD", "AVGO", "MU", "INTC", "QCOM", "TXN", "AMAT", "LRCX", "KLAC", "ADI", "MCHP", "SMH", "SOXX", "QQQ", "SPY"]
-data_sources: ["Nasdaq TotalView-ITCH sample 2019-12-30", "Nasdaq BX ITCH sample 2019-12-30", "CRSP daily (WRDS)", "Yahoo Finance daily", "SEC EDGAR"]
-outputs: ["results/index.json", "results/rts_experiments.json", "results/experiments/*/result.json", "docs/RESEARCH_REPORT.md"]
+data_sources: ["Nasdaq TotalView-ITCH samples, 7 days 2019-2020", "Nasdaq BX ITCH samples, 7 days 2019-2020", "CRSP daily (WRDS)", "Yahoo Finance daily", "SEC EDGAR", "Coinbase and Kraken public WebSocket trade feeds"]
+outputs: ["results/index.json", "results/rts_experiments.json", "results/experiments/*/result.json", "results/live/daily_alerts.json", "docs/RESEARCH_REPORT.md"]

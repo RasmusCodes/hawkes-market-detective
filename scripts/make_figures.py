@@ -321,10 +321,80 @@ def fig_cover():
     print("wrote cover.png")
 
 
+def fig_live_online():
+    """Chapter 10: the streaming state, its agreement with the batch formulas, prequential scoring, exact sampling."""
+    from hawkes_detective.live.online import OnlineHawkes, next_event_time, simulate_online
+    mu, theta, betas = 0.5, np.array([0.3, 0.3]), np.array([20.0, 1.0])
+    rng = np.random.default_rng(10)
+    t = simulate_online(mu, theta, betas, 12.0, rng)
+    fig, ax = plt.subplots(2, 2, figsize=(10, 6.4))
+    # (a) the K = 2 numbers that are remembered, stepped forward on a fine grid
+    grid = np.linspace(0, 12, 2400)
+    st = OnlineHawkes(mu, theta, betas).start_at(0.0)
+    S, lam, j = np.zeros((grid.size, 2)), np.zeros(grid.size), 0
+    for i, g in enumerate(grid):
+        while j < t.size and t[j] <= g:
+            st.update(t[j])
+            j += 1
+        st.advance(g)
+        S[i] = st.s_minus + st.n_at_tau
+        lam[i] = st.intensity(g)
+    ax[0, 0].plot(grid, S[:, 0], color=ACC, lw=1, label="S_1(t), beta_1 = 20 (fast)")
+    ax[0, 0].plot(grid, S[:, 1], color=ACC2, lw=1, label="S_2(t), beta_2 = 1 (slow)")
+    ax[0, 0].plot(t, np.zeros_like(t) - 0.15, "|", color=INK, ms=8)
+    ax[0, 0].set(title="The whole memory: K numbers, +1 at each event, decaying between", xlabel="time")
+    ax[0, 0].legend(loc="upper left")
+    # (b) online lambda(t_i-) against the batch formula at every event of a longer path
+    tt = simulate_online(mu, theta, betas, 400.0, np.random.default_rng(11))
+    on = OnlineHawkes(mu, theta, betas).start_at(0.0)
+    lam_on = np.array([on.update(x)[0] for x in tt])
+    model = U.HawkesModel.from_kernel(mu, SumExpKernel(float(theta.sum()), theta / theta.sum(), betas))
+    lam_b = model.intensity(tt, tt)
+    err = np.max(np.abs(lam_on - lam_b) / lam_b)
+    ax[0, 1].loglog(lam_b, lam_on, ".", color=ACC, ms=3)
+    lo, hi = lam_b.min(), lam_b.max()
+    ax[0, 1].plot([lo, hi], [lo, hi], color=GREY, lw=0.8, ls="--")
+    ax[0, 1].set(title=f"O(K) update = batch O(n) formula (max rel. error {err:.0e})", xlabel="batch lambda(t_i-)",
+                 ylabel="online lambda(t_i-)")
+    # (c) prequential blocks: Hawkes (true parameters) vs a Poisson rate from the first 100 s
+    tl = simulate_online(mu, theta, betas, 2100.0, np.random.default_rng(12))
+    r = np.sum(tl < 100.0) / 100.0
+    edges = np.arange(100.0, 2100.0 + 1e-9, 100.0)
+    on = OnlineHawkes(mu, theta, betas).start_at(100.0, tl[tl < 100.0])
+    gains = []
+    for a, b in zip(edges[:-1], edges[1:]):
+        on.advance(a)
+        c0, ll = on.compensator, 0.0
+        x = tl[(tl >= a) & (tl < b)]
+        for v in x:
+            ll += np.log(on.update(v)[0])
+        on.advance(b)
+        gains.append(ll - (on.compensator - c0) - (x.size * np.log(r) - r * (b - a)))
+    gains = np.array(gains)
+    ax[1, 0].bar(edges[:-1] + 50, gains, width=90, color=np.where(gains > 0, ACC, RED))
+    ax2 = ax[1, 0].twinx()
+    ax2.plot(edges[1:], np.cumsum(gains), color=INK, lw=1)
+    ax2.set_ylabel("cumulative gain (nats)")
+    ax[1, 0].set(title="Prequential score per block: log lambda(t_i-) - Lambda, minus Poisson", xlabel="time",
+                 ylabel="gain per block (nats)")
+    # (d) exact sampler: waiting time from a fixed state vs the closed-form distribution
+    st = OnlineHawkes(mu, theta, betas).start_at(0.0, [-0.05, -0.02, 0.0])
+    rng = np.random.default_rng(13)
+    w = np.sort([next_event_time(st, rng) - st.tau for _ in range(20000)])
+    E = st.excitation_after()
+    x = np.linspace(0, np.quantile(w, 0.99), 300)
+    F = 1 - np.exp(-mu * x - np.sum(E[:, None] * (1 - np.exp(-betas[:, None] * x)) / betas[:, None], axis=0))
+    ax[1, 1].plot(w, np.arange(1, w.size + 1) / w.size, color=ACC, lw=2, label="20,000 exact draws (empirical CDF)")
+    ax[1, 1].plot(x, F, color=RED, lw=1, ls="--", label="1 - exp(-mu w - sum E_k (1 - e^{-beta_k w}) / beta_k)")
+    ax[1, 1].set(title="Dassios-Zhao: next event without thinning", xlabel="waiting time w", ylabel="P(W <= w)")
+    ax[1, 1].legend(loc="lower right")
+    save(fig, "10_live_online.png")
+
+
 def main():
     for f in (fig_poisson, fig_thinning, fig_intensity_and_recursion, fig_branching, fig_kernels_and_laplace,
               fig_estimation, fig_em_responsibilities, fig_ogata, fig_residuals, fig_real_branching, fig_real_baseline,
-              fig_cover):
+              fig_live_online, fig_cover):
         f()
 
 

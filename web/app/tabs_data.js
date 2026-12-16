@@ -1,8 +1,8 @@
 // @ts-check
 /** Market data, Network, Research, Alerts & trading and Downloads tabs (derived results of the Python studies). */
-import * as E from "./engine.js?v=0a860e5025";
-import { network, plot, plotDiv, theme } from "./charts.js?v=0a860e5025";
-import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=0a860e5025";
+import * as E from "./engine.js?v=111529ed64";
+import { network, plot, plotDiv, theme } from "./charts.js?v=111529ed64";
+import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=111529ed64";
 
 const hhmm = (s) => { const m = 570 + s / 60; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`; };
 
@@ -15,8 +15,8 @@ export function market(root, D) {
   const kp = h("div.hmd-kpis");
   const sel = select("symbol", syms.map((s) => [s, s]), sym, (v) => { sym = v; drawSymbol(); });
   root.append(h("div.hmd-grid",
-    panel(12, "Nasdaq ITCH, 30 December 2019 (one trading day)",
-      h("p", "Trades (executions merged per aggressive order) and Nasdaq best-bid/offer midpoint changes for 23 symbols. Models were fitted 09:30-13:00 and scored 13:00-16:00. Shown here: aggregates and fitted values only; the exchange's event-level data are not redistributed."),
+    panel(12, "Nasdaq ITCH, 30 December 2019 (the pre-registered day)",
+      h("p", "Trades (executions merged per aggressive order) and Nasdaq best-bid/offer midpoint changes for 23 symbols. Models were fitted 09:30-13:00 and scored 13:00-16:00. The six days added under the addendum are summarised on the Research results tab. Shown here: aggregates and fitted values only; the exchange's event-level data are not redistributed."),
       h("div.hmd-controls", sel), kp),
     panel(12, "Observed vs model: trades per second, 13:00-13:10", pCounts,
       h("p.hmd-note", "Bars: trades per second. Lines: expected counts from the Hawkes model fitted in the morning (excitation frozen) and from the same-baseline Poisson model. The Hawkes line jumps after bursts; Poisson is flat within each half-hour.")),
@@ -170,9 +170,91 @@ export function networkTab(root, D) {
   draw();
 }
 
+// ------------------------------------------------------------------------------------------------ seven ITCH days
+const dayLabel = (d) => { const s = String(d); return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; };
+
+/** Panels for the pre-registered seven-day addendum (a11ac55); returns [panels, draw]. */
+function sevenDays(root, M) {
+  if (!M) return [[], async () => {}];
+  const pDays = plotDiv(), pM2 = plotDiv("tall"), pM57 = plotDiv();
+  const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const newT = M.m1_trades_by_day.filter((r) => r.new_day), newM = M.m1_mid_by_day.filter((r) => r.new_day);
+  const m5new = M.m5_by_day.filter((r) => String(r.day) !== "20191230");
+  const m7new = M.m7_by_transfer.filter((r) => String(r.day) !== "20191230");     // judged: evaluation on a new day
+  const byDay = Object.fromEntries(M.days.map((d) => [d, { day: dayLabel(d), original: d === "20191230" ? "original" : "new" }]));
+  for (const [rows, keys] of [[M.m3_by_day, ["median_spearman_hawkes", "median_spearman_ewma"]], [M.x1_by_day, ["n", "n_const_higher"]],
+    [M.x2_by_day, ["median_hit_rate", "median_net_cents"]], [M.x3_by_day, ["median_lift", "share_lift_above_1"]]]) {
+    for (const r of rows) for (const k of keys) if (byDay[String(r.day)]) byDay[String(r.day)][k] = r[k];
+  }
+  const V = M.verdicts;
+  const panels = [
+    panel(12, "Seven trading days: pre-registered addendum (a11ac55)",
+      h("p.hmd-lead", "The one-day intraday results were re-tested on six more Nasdaq days from 2019-2020, and on the BX venue on all seven. The decision rules were fixed and pushed before any new day was analysed."),
+      h("div.hmd-kpis",
+        kpi(`${sum(newT, "n_supported")}/${sum(newT, "n_series")}`, "M1 trade series: Hawkes beats Poisson (new days)"),
+        kpi(`${sum(newM, "n_supported")}/${sum(newM, "n_series")}`, "M1 mid-price series"),
+        kpi(`${sum(m5new, "n_positive")}/${sum(m5new, "n_symbols")}`, "M5 Nasdaq excitation helps on BX"),
+        kpi(`${sum(m7new, "n_positive")}/${sum(m7new, "n")}`, "M7 fitted on one day, helps on the next"),
+        kpi(`${M.m4_links.filter((r) => r.directional_across_days).length}/${M.m4_links.length}`, "M4 directed links directional on ≥5 of 6 days")),
+      pDays, h("p.hmd-note", V["HMD-M1-ITCH-TRADES"], " Median mean lag 0.31 to 0.54 ms by day: the clustering lives below a millisecond on every day.")),
+    panel(6, "M2 · branching ratio across days, by symbol", pM2, h("p.hmd-note", V["HMD-M2-ITCH-DAYS"],
+      " So the size of the excitation moves from day to day (exact equality is rejected), but it is present on every day.")),
+    panel(6, "M4 · lead-lag links across days", table(M.m4_links, [
+      { key: "link", label: "link (source→target)" },
+      { key: "n_new_days_directional", label: "directional (of 6)", num: true },
+      { key: "n_new_days_beats_placebo", label: "beats placebo (of 6)", num: true },
+      { key: "median_asym_z", label: "median asym. z", num: true, fmt: (v) => fmt(v, 1) },
+      { key: "median_alpha", label: "median α", num: true, fmt: (v) => fmt(v, 4) },
+      { key: "directional_across_days", label: "verdict", render: (r) => (r.directional_across_days ? badge("yes", "directional") : badge("no", "not")) }],
+      { sortKey: "median_asym_z", dir: -1 }),
+    h("p.hmd-note", V["HMD-M4-ITCH-DAYS"], " Every link also beats its placebo on every day, so 'beats placebo' alone does not separate cause from common reaction: the asymmetry between the two directions does.")),
+    panel(6, "M6 · placebo with 1,000 shifts (2019-12-30)", table(M.m6_links, [
+      { key: "link", label: "link" }, { key: "placebo_observed", label: "observed", num: true, fmt: (v) => fmt(v, 4) },
+      { key: "placebo_null_q95", label: "placebo 95%", num: true, fmt: (v) => fmt(v, 4) },
+      { key: "placebo_null_max", label: "placebo max", num: true, fmt: (v) => fmt(v, 4) },
+      { key: "placebo_p", label: "p", num: true, fmt: (v) => fmt(v, 4) },
+      { key: "directional", label: "directional", render: (r) => (r.directional ? badge("yes", "yes") : "–") }], { sortKey: "placebo_observed", dir: -1 }),
+    h("p.hmd-note", V["HMD-M6-PLACEBO"], " With 20 shifts the smallest possible p-value was 1/21 = 0.048; with 1,000 it is 1/1001 ≈ 0.001.")),
+    panel(6, "M5 · M7 · other venue, other days", pM57, h("p.hmd-note", V["HMD-M5-ITCH-BX-DAYS"], " ", V["HMD-M7-ITCH-TRANSFER"])),
+    panel(12, "M3 · X1-X3 · forecasting and trading checks, by day", table(Object.values(byDay), [
+      { key: "day", label: "day" }, { key: "original", label: "" },
+      { key: "median_spearman_hawkes", label: "M3 rank corr. Hawkes", num: true, fmt: (v) => fmt(v, 2) },
+      { key: "median_spearman_ewma", label: "M3 rank corr. EWMA", num: true, fmt: (v) => fmt(v, 2) },
+      { key: "n_const_higher", label: "X1 const. baseline higher", num: true, render: (r) => `${r.n_const_higher}/${r.n}` },
+      { key: "median_hit_rate", label: "X2 direction hit rate", num: true, fmt: (v) => pct(v, 1) },
+      { key: "median_net_cents", label: "X2 net ¢/share/trade", num: true, fmt: (v) => fmt(v, 2), cls: (r) => (r.median_net_cents < 0 ? "bad" : "good") },
+      { key: "median_lift", label: "X3 alert lift", num: true, fmt: (v) => fmt(v, 2) },
+      { key: "share_lift_above_1", label: "X3 share lift > 1", num: true, fmt: (v) => pct(v, 0) }], { sortKey: "day", dir: 1 }),
+    h("p.hmd-note", V["HMD-M3-ITCH-DAYS"], " ", V["HMD-X2-DIRECTION-DAYS"], " ", V["HMD-X3-ALERTS-DAYS"], " ", V["HMD-X1-BASELINE-DAYS"])),
+  ];
+  const draw = async () => {
+    const t = theme(root.closest(".hmd"));
+    const x = M.m1_trades_by_day.map((r) => dayLabel(r.day));
+    await plot(pDays, [
+      { x, y: M.m1_trades_by_day.map((r) => r.median_branching_H1), type: "bar", name: "trades: median branching", marker: { color: t.acc },
+        hovertext: M.m1_trades_by_day.map((r) => `${r.n_supported}/${r.n_series} supported, median lag ${fmt(r.median_mean_lag_ms, 2)} ms`), hoverinfo: "x+y+text" },
+      { x, y: M.m1_mid_by_day.map((r) => r.median_branching_H1), type: "bar", name: "mid-price changes", marker: { color: t.series[1] },
+        hovertext: M.m1_mid_by_day.map((r) => `${r.n_supported}/${r.n_series} supported`), hoverinfo: "x+y+text" },
+    ], { barmode: "group", yaxis: { title: { text: "median branching ratio" }, rangemode: "tozero" }, xaxis: { type: "category" },
+      annotations: [{ x: "2019-12-30", y: 0, yref: "paper", yanchor: "top", text: "original day", showarrow: false, font: { size: 10, color: t.muted }, yshift: -26 }] });
+    const syms = M.m2_by_symbol.map((r) => r.symbol);
+    await plot(pM2, M.days.map((d, i) => ({
+      x: syms, y: syms.map((s) => (M.m2_by_day_symbol.find((r) => r.symbol === s && String(r.day) === d) || {}).branching),
+      mode: "markers", type: "scatter", name: dayLabel(d), marker: { size: 7, color: d === "20191230" ? t.ink : t.series[i % t.series.length], symbol: d === "20191230" ? "diamond" : "circle", opacity: 0.85 },
+    })), { yaxis: { title: { text: "branching ratio (one day)" }, rangemode: "tozero" }, xaxis: { tickangle: -45, type: "category" } });
+    await plot(pM57, [
+      { x: M.m5_by_day.map((r) => dayLabel(r.day)), y: M.m5_by_day.map((r) => r.pooled_nw_t), type: "bar", name: "M5: Nasdaq → BX, pooled t", marker: { color: t.acc } },
+      { x: m7new.map((r) => dayLabel(r.day)), y: m7new.map((r) => r.n_positive / r.n), type: "scatter", mode: "lines+markers", name: "M7: share improved, fit from the previous sample day (right)", yaxis: "y2", line: { color: t.series[1] } },
+    ], { xaxis: { type: "category" }, yaxis: { title: { text: "pooled Newey-West t" }, rangemode: "tozero" },
+      yaxis2: { title: { text: "share of symbols" }, overlaying: "y", side: "right", range: [0, 1.05], tickformat: ".0%" } });
+  };
+  return [panels, draw];
+}
+
 // ------------------------------------------------------------------------------------------------ research
 export function research(root, D) {
   const O = D.overview, I = D.itch, Dl = D.daily, Ed = D.edgar;
+  const [dayPanels, drawDays] = sevenDays(root, D.itch_days);
   const p1 = plotDiv("tall"), p1d = plotDiv(), p3 = plotDiv(), p5 = plotDiv(), pE = plotDiv(), pB = plotDiv(), pEM = plotDiv();
   let q = "all";
   const tblBox = h("div");
@@ -184,8 +266,8 @@ export function research(root, D) {
       { key: "path", label: "data", render: (r) => h("a", { href: dataUrl(`results/${r.path}`), download: "" }, "json") }], { sortKey: "experiment_id", dir: 1 }));
   };
   const qs = ["all", ...new Set(O.experiments.map((e) => e.question))].map((x) => [x, x === "all" ? "all" : x]);
-  root.append(h("div.hmd-grid",
-    panel(12, "Q1 intraday: out-of-sample gain of Hawkes over Poisson (13:00-16:00)", p1,
+  root.append(h("div.hmd-grid", ...dayPanels,
+    panel(12, "Q1 intraday, 2019-12-30: out-of-sample gain of Hawkes over Poisson (13:00-16:00)", p1,
       h("p.hmd-note", "Log-likelihood gain per event on the test window, same 30-minute baseline for both models; all 46 series significant after Holm.")),
     panel(6, "Q1 daily: gain over Poisson, 2013-2024 (total nats)", p1d, h("p.hmd-note", "Large moves scaled by recent volatility barely self-excite: most fitted branching ratios are zero, so the models coincide.")),
     panel(6, "Q3: burst-day log score, 2013-2024", p3, h("p.hmd-note", "Higher is better. Hawkes beats the base rate but not a volatility model with fat tails (pooled Diebold-Mariano t = 0.52).")),
@@ -198,6 +280,7 @@ export function research(root, D) {
     panel(12, "Experiment comparison", h("div.hmd-controls", select("question", qs, q, (v) => { q = v; drawTable(); })), tblBox)));
   drawTable();
   (async () => {
+    await drawDays();
     const t = theme(root.closest(".hmd"));
     const tr = [...I.trades].sort((a, b) => a.H1_vs_P1_gain_per_event - b.H1_vs_P1_gain_per_event);
     const mid = Object.fromEntries(I.mid.map((r) => [r.symbol, r]));
@@ -268,7 +351,7 @@ export function alerts(root, D) {
   })();
   async function demo() {
     const t = theme(root.closest(".hmd"));
-    const { state } = await import("./tabs_lab.js?v=0a860e5025");
+    const { state } = await import("./tabs_lab.js?v=111529ed64");
     let S = state.sim;
     if (!S || S.params.family !== "exponential") {
       const p = state.params;
@@ -307,6 +390,10 @@ export function downloads(root, D) {
         h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/docs/SCHEMAS.md", target: "_blank", rel: "noopener" }, "docs/SCHEMAS.md"), "."),
       h("p", h("a", { href: dataUrl("results/index.json"), download: "" }, "index.json"), " · ", h("a", { href: dataUrl("results/rts_experiments.json"), download: "" }, "rts_experiments.json"),
         " · ", h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/project.json", target: "_blank", rel: "noopener" }, "project.json")),
+      h("p", "Live outputs: ", h("a", { href: dataUrl("results/live/session_snapshot.json"), download: "" }, "session_snapshot.json"),
+        " (the recorded session, aggregates only) · ", h("a", { href: dataUrl("results/live/daily_alerts.json"), download: "" }, "daily_alerts.json"),
+        " · ", h("a", { href: dataUrl("results/live/daily_track.csv"), download: "" }, "daily_track.csv"),
+        " · ", h("a", { href: dataUrl("results/live/daily_alert_model.json"), download: "" }, "daily_alert_model.json"), " (frozen daily model)"),
       table(rows, [
         { key: "experiment_id", label: "experiment" }, { key: "title", label: "title", render: (r) => h("span", { style: { whiteSpace: "normal", display: "block", minWidth: "280px" } }, r.title) },
         { key: "result_kind", label: "kind" }, { key: "created_utc", label: "created (UTC)", fmt: (v) => String(v).replace("T", " ").slice(0, 16) },

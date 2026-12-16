@@ -191,7 +191,7 @@ class PowerLawBasis(Basis):
 
 
 class PowerLawLaplace:
-    """Power-law sums as a superposition of exponentials (tutorial section 3.5).
+    """Power-law sums as a superposition of exponentials (tutorial chapter 3, 'Power laws as mixtures of exponentials').
 
     The Gamma-function identity  (x + c)^-(1+theta) = 1/Gamma(1+theta) * integral_0^inf s^theta e^{-s (x + c)} ds
     turns the Lomax density into a continuous mixture of exponential kernels:

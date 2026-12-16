@@ -17,6 +17,7 @@ enforces it). Figures show intermediate quantities, not only final estimates; th
 | [7](07_discrete_time.md) | Daily data, ties and the discrete-time Hawkes model | `discrete` |
 | [8](08_diagnostics.md) | Goodness of fit: time rescaling, KS, Ljung-Box, out-of-sample comparisons | `diagnostics`, `inference` |
 | [9](09_forecasting.md) | Forecasting intensities, next-event probabilities and alert rules | `forecast`, `metrics` |
+| [10](10_live.md) | Live estimation: the O(K) streaming state, prequential scores, rolling refits, exact event-by-event simulation, alert duration | `live.online`, `live.engine`, `live.calibrate`, `live.alerts` |
 
 Notation: events $t_1 < t_2 < \dots < t_n$ on $[0, T)$; $N(t)$ counts events up to $t$; $\mathcal{H}_t$ is the
 history (everything observed before $t$).

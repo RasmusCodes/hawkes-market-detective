@@ -1,4 +1,4 @@
-"""Exact simulation of Poisson and Hawkes processes (tutorial chapter 7).
+"""Exact simulation of Poisson and Hawkes processes (tutorial chapter 5).
 
 * ``simulate_poisson``          exponential inter-arrival times (inverse-CDF of the exponential).
 * ``simulate_inhomogeneous``    Lewis-Shedler thinning: propose at a constant rate lam_max >= lambda(t),

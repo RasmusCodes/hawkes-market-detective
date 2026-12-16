@@ -1,0 +1,113 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-M2-ITCH-DAYS",
+ "title": "Stability of excitation across seven trading days",
+ "question": "M2",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+ "created_utc": "2026-12-15T02:32:18+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "a11ac55",
+ "data": [
+  {
+   "dataset": "itch_20190130_nasdaq_trades",
+   "file": "20190130_nasdaq_trades.parquet",
+   "sha256": "f95d8890aa05e50b7e270ee73f56c4ae5ff9f9d216b9e58c997f199ac5ae87a5",
+   "rows": 485562,
+   "source": "01302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:07+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190327_nasdaq_trades",
+   "file": "20190327_nasdaq_trades.parquet",
+   "sha256": "b73d0e8c642793c772384b15a76b74cda7d9a948b5383e8b90747500d436c5c8",
+   "rows": 376282,
+   "source": "03272019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:14+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-03-27; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190730_nasdaq_trades",
+   "file": "20190730_nasdaq_trades.parquet",
+   "sha256": "477c24b7a0f47e13a201dafb7f049de4148c2866296e88bda91ac2cdc8c707ea",
+   "rows": 245842,
+   "source": "07302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:28+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-07-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190830_nasdaq_trades",
+   "file": "20190830_nasdaq_trades.parquet",
+   "sha256": "d3a26a6699508469b5f6aba7283d78f86707a22f15eab5953eaa4f2e8982c0fa",
+   "rows": 294770,
+   "source": "08302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:48+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-08-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191030_nasdaq_trades",
+   "file": "20191030_nasdaq_trades.parquet",
+   "sha256": "d7c47cf2a66cf4f6642d723055d2e3bea00b34675f212eefaaba972803e7e41d",
+   "rows": 300730,
+   "source": "10302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:03+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-10-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191230_nasdaq_trades",
+   "file": "20191230_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:18+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20200130_nasdaq_trades",
+   "file": "20200130_nasdaq_trades.parquet",
+   "sha256": "4b2585381efdc69f5d3f81b74cda25f3ef37f9d78a3bd031b7fb2c3e9464a4be",
+   "rows": 463545,
+   "source": "01302020.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:26+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2020-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  }
+ ],
+ "parameters": {
+  "addendum": "docs/PREREGISTRATION_ADDENDUM_1.md",
+  "model": "H1 (exponential, 30-minute baseline) on each full session",
+  "test": "LR of common (alpha, beta) across days, day-specific baselines; chi2(10) on the six new days, chi2(12) with 2019-12-30",
+  "within_day": "Q2 test (13 half-hour windows, chi2(24)) on every day"
+ },
+ "metrics": {
+  "n_symbols": 23,
+  "n_equality_rejected_1pct_new": 22,
+  "n_equality_rejected_1pct_all7": 22,
+  "n_symbols_branching_above_0p1_every_new_day": 23,
+  "part2_supported": true,
+  "median_branching_cv_new": 0.08619537879203187,
+  "median_common_branching_new": 0.4282959325489022,
+  "median_daily_branching_new": 0.4325357132358972,
+  "within_day_min_n_rejected_new": 15,
+  "within_day_min_n_branching_above_0p1_new": 23
+ },
+ "verdict": "Equal excitation across the six new days is rejected at 1% for 22/23 symbols (expected), and the branching ratio is above 0.1 on every new day for 23/23 (meets the 80% bar); median across-day coefficient of variation 0.09.",
+ "notes": "",
+ "tables": [
+  "by_symbol.csv",
+  "by_day_symbol.csv",
+  "within_by_day.csv",
+  "within_by_day_symbol.csv",
+  "within_windows.csv"
+ ]
+}

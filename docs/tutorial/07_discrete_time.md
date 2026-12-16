@@ -11,7 +11,7 @@ co-movement to excitation in whichever direction the ordering suggests.
 
 Let $N_d[t]$ be the number of type-$d$ events on day $t$. Let only *earlier* days excite day $t$:
 
-$$\lambda_d[t] = \mu_d[t] + \gamma_d^\top z_d[t] + \sum_e \alpha_{de} F_e[t], \qquad F_e[t] = \sum_{k\ge1} g(k) N_e[t-k]. \tag{9.1}$$
+$$\lambda_d[t] = \mu_d[t] + \gamma_d^\top z_d[t] + \sum_e \alpha_{de} F_e[t], \qquad F_e[t] = \sum_{k\ge1} g(k) N_e[t-k]. \tag{7.1}$$
 
 * $g(k) = (1 - a)a^{k-1}$ with $a = e^{-\beta}$ is a geometric (discretised exponential) kernel. It sums to one,
   so $\alpha_{de}$ is still a branching ratio and $1/(1 - a)$ is the mean lag in days.

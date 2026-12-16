@@ -183,7 +183,7 @@ class UnivariateFit:
 
 # --------------------------------------------------------------------------------------------- Poisson
 def fit_poisson(times, T1: float, T0: float = 0.0, baseline: Baseline | None = None) -> UnivariateFit:
-    """MLE of a (possibly piecewise-constant) Poisson rate: mu_k = n_k / exposure_k (tutorial eq. 1.4)."""
+    """MLE of a (possibly piecewise-constant) Poisson rate: mu_k = n_k / exposure_k (tutorial chapter 1)."""
     baseline = baseline or ConstantBaseline()
     t = np.sort(np.asarray(times, dtype=float))
     t = t[(t >= T0) & (t < T1)]
@@ -416,7 +416,7 @@ def refit_baseline(model: HawkesModel, events, T1: float, T0: float, baseline: B
 
 # ------------------------------------------------------------------- textbook exponential likelihood
 def loglik_exp(times, T: float, mu: float, alpha: float, beta: float) -> float:
-    """Exponential-kernel log-likelihood on [0, T] with the O(n) recursion (tutorial eq. 3.6)."""
+    """Exponential-kernel log-likelihood on [0, T] with the O(n) recursion (tutorial eq. 3.4)."""
     t = np.sort(np.asarray(times, dtype=float))
     A = decay_sums_loop(t, beta)
     lam = mu + alpha * beta * A

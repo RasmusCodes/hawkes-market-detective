@@ -1,26 +1,33 @@
 # Research report
 
 Five pre-registered questions ([PREREGISTRATION.md](PREREGISTRATION.md), committed in `9cc3682` before any model
-touched real data), plus the pre-specified trading, alert and news/credit analyses. Every number below is read from
+touched real data), plus the pre-specified trading, alert and news/credit analyses. Six more trading days were
+added under [addendum 1](PREREGISTRATION_ADDENDUM_1.md), pushed in `a11ac55` before any event was extracted from
+them. One live session was recorded as an exploratory study. Every number below is read from
 `results/experiments/<ID>/result.json` and the CSV tables next to it; the experiment id is given in brackets.
 
-**Data:** Nasdaq TotalView-ITCH and Nasdaq BX ITCH sample files for 2019-12-30 (23 symbols: 17 semiconductor
-names, SMH, SOXX, QQQ, SPY, AAPL, MSFT); CRSP daily returns 1990-2024 for 12 semiconductor stocks, a
-survivorship-free equal-weighted semiconductor index (25 stocks, including Xilinx, Altera, Linear, Maxim, Broadcom
-Corp., National Semiconductor, LSI) and the CRSP S&P 500 index; Yahoo adjusted closes for a fresh 2025-01-02 to
-2026-11-27 window; SEC EDGAR earnings releases (2,756), 8-K filings (12,094) and bankruptcy 8-Ks (3,435).
-**Caveat that applies to every intraday result:** it is one trading day, a quiet one between Christmas and New Year.
+**Data:** Nasdaq TotalView-ITCH and Nasdaq BX ITCH sample files for seven trading days: 2019-12-30 for the original
+questions, and 2019-01-30, 2019-03-27, 2019-07-30, 2019-08-30, 2019-10-30 and 2020-01-30 for the addendum (23
+symbols: 17 semiconductor names, SMH, SOXX, QQQ, SPY, AAPL, MSFT); CRSP daily returns 1990-2024 for 12 semiconductor
+stocks, a survivorship-free equal-weighted semiconductor index (25 stocks, including Xilinx, Altera, Linear, Maxim,
+Broadcom Corp., National Semiconductor, LSI) and the CRSP S&P 500 index; Yahoo adjusted closes for a fresh
+2025-01-02 to 2026-11-27 window; SEC EDGAR earnings releases (2,756), 8-K filings (12,094) and bankruptcy 8-Ks
+(3,435); for the live study, two hours of public Coinbase and Kraken trade feeds (2026-12-15).
+**Caveat for the intraday results:** Q1-Q5 below rest on 2019-12-30, a quiet session between Christmas and New Year.
+The addendum repeats them on six more days (section "Seven trading days"); seven sample days from 13 months are
+still a small sample of market conditions.
 
 ## Summary
 
-| Question | Answer | Evidence |
+| Question | Answer | Evidence (2019-12-30; six new days) |
 |---|---|---|
-| Q1. Hawkes beats Poisson? | **Intraday: yes, everywhere. Daily standardized shocks: no.** | 23/23 trade and 23/23 mid-price series out of sample (Holm); 0/14 daily series |
-| Q2. Stable parameters? | **Drift, but the qualitative result holds** | equality rejected for 14/23 symbols; branching ratio above 0.1 in all 13 half-hour windows for 23/23 |
-| Q3. Predicts volatility bursts? | **No better than simple volatility models** | daily: Hawkes vs EWMA-t log score t = 0.52; intraday: EWMA beats Hawkes for 23/23 |
-| Q4. Directional or correlated? | **Daily: correlated. Intraday: ETFs lead single stocks** | daily co-occurrence 6.9x, 1/182 lagged links; SMH -> NVDA, QQQ -> NVDA, QQQ -> SPY asymmetric and placebo-robust |
-| Q5. Clustering out of sample? | **Intraday yes (other venue), daily no** | BX: 23/23 positive, pooled t = 5.5; daily 2025-26: 43% positive, t = 1.42 |
-| Trading on direction | **No edge after costs** | mid-price calls 50% correct; taker rule loses on every symbol |
+| Q1. Hawkes beats Poisson? | **Intraday: yes, everywhere, on every day. Daily standardized shocks: no.** | 23/23 trade and 23/23 mid-price series out of sample (Holm); new days 138/138 and 138/138 symbol-days; 0/14 daily series |
+| Q2. Stable parameters? | **Drift, but the qualitative result holds** | equality rejected for 14/23 symbols; branching ratio above 0.1 in all 13 half-hour windows for 23/23; across the new days equality rejected for 22/23, branching above 0.1 on every day for 23/23 |
+| Q3. Predicts volatility bursts? | **No better than simple volatility models** | daily: Hawkes vs EWMA-t log score t = 0.52; intraday: EWMA beats Hawkes for 23/23, and the Hawkes forecast ranks better on 0% of new symbol-days |
+| Q4. Directional or correlated? | **Daily: correlated. Intraday: ETFs lead single stocks** | daily co-occurrence 6.9x, 1/182 lagged links; SMH -> NVDA, QQQ -> NVDA, QQQ -> SPY asymmetric and placebo-robust; directional on at least 5 of 6 new days: the same three plus NVDA -> AMD (1,000-shift placebo) |
+| Q5. Clustering out of sample? | **Intraday yes (other venue, other days), daily no** | BX: 23/23 positive, pooled t = 5.5; new days 133/133, t = 13.7; previous sample day's excitation helps 115/115, t = 14.0; daily 2025-26: 43% positive, t = 1.42 |
+| Trading on direction | **No edge after costs** | mid-price calls 50% correct; taker rule loses on every symbol; new days 51% and -5.1 cents per share per trade (t = -11.9) |
+| Live session (exploratory) | **Clustering yes, alerts no** | 3 crypto trade streams, 2 hours: Hawkes better in 21/21 five-minute blocks on each (Newey-West t 4.6-13.5); activity after alert onsets 1.00-1.03 times the mean, p >= 0.075 |
 
 ## Q1. Does a Hawkes model outperform a Poisson baseline?
 
@@ -82,8 +89,9 @@ contagion from NVDA to its suppliers, competitors or the sector is not detectabl
 
 **Intraday network [HMD-Q4-ITCH]** (16 nodes: 12 semiconductor stocks + SMH, SOXX, QQQ, SPY; trades; per-target
 decays, median mean lag 0.44 ms; spectral radius 0.54). With tens of thousands of events, all 96 ETF-stock links
-tested are significant after Holm, and in the five pre-specified pairs every link exceeds all 20 placebo shifts.
-Asymmetry separates them:
+tested are significant after Holm, and in the five pre-specified pairs every link exceeds all 20 placebo shifts
+(re-tested with 1,000 shifts under the addendum [HMD-M6-PLACEBO]: every link lies above the placebo 95% quantile,
+p = 1/1001 for all ten, the smallest value the test can give). Asymmetry separates them:
 
 | Pair | Excitation a <- b | b <- a | Asymmetry z | Reading |
 |---|---:|---:|---:|---|
@@ -145,6 +153,56 @@ robustness check), it disappears (t = 0.75, branching 0.05): the clustering is t
 confirmations, emergence), not bankruptcies spreading between firms beyond the credit cycle. None of the 30
 cross-sector links is significant.
 
+## Seven trading days (pre-registration addendum 1)
+
+Six more sample days from 2019-2020 (two of them FOMC afternoons), the same protocol on every day and decision rules
+fixed in advance. Confirmation is judged on the six new days only; 2019-12-30 is re-run with the same code and
+reported alongside. All 12 new files passed the integrity rule: byte counts equal to the server's, gzip CRC-32 and
+length trailers verified, and no unknown order references or wrong message lengths (282-423 million messages per
+Nasdaq day, 29-89 million per BX day). No day was excluded.
+
+| Rule | Result on the six new days | Verdict |
+|---|---|---|
+| M1. Hawkes vs Poisson [HMD-M1-ITCH-TRADES, HMD-M1-ITCH-MID] | Holm-significant for 138/138 trade and 138/138 mid-price symbol-days (100% on every day; rule: 80% on each day). Median gain by day 2.4-2.8 nats per trade and 2.2-2.9 per mid-price change; median branching 0.42-0.47 (trades) and 0.51-0.55 (mid-price); median mean lag 0.31-0.54 ms (trades) and 0.44-1.03 ms (mid-price) | **supported** |
+| M2. Stability across days [HMD-M2-ITCH-DAYS] | equal (alpha, beta) on the six days rejected at 1% for 22/23 symbols; branching above 0.1 on every new day for 23/23; median across-day coefficient of variation 0.09. Within each day, equality across half-hours rejected for 15-21 of 23 symbols, branching above 0.1 in every window for 23/23 | as expected: drift, and clustering on every day |
+| M3. Next-minute activity [HMD-M3-ITCH-DAYS] | the single-exponential Hawkes forecast ranks better than the EWMA of recent counts on 0% of new symbol-days (median rank correlation 0.03 vs 0.48; AUC for top-decile minutes 0.50 vs 0.87); multi-scale kernel (exploratory) 0.42 | as expected: not better |
+| M4. Directional links [HMD-M4-ITCH-DAYS] | all 60 link-days of the ten pre-specified links beat the 1,000-shift placebo. Directional on at least 5 of 6 new days: SMH -> NVDA (5), QQQ -> NVDA (6), QQQ -> SPY (6), NVDA -> AMD (5). Not: SMH -> AMD (4) and the five reverse links (0) | **4/10 directional across days** |
+| M5. Other venue [HMD-M5-ITCH-BX-DAYS] | excitation from each day's Nasdaq morning improves the BX fit on 133/133 new symbol-days, pooled t = 13.7; median BX branching 0.25 | **supported** |
+| M6. 1,000-shift placebo on 2019-12-30 [HMD-M6-PLACEBO] | fast method validated (null values within 0.07% of the observed value of the original method; the regenerated 20-shift run equals the published one); 10/10 links above the placebo 95% quantile, p = 1/1001; 3 meet the full directional rule (SMH -> NVDA, QQQ -> NVDA, QQQ -> SPY) | the published calls stand |
+| M7. Transfer between days [HMD-M7-ITCH-TRANSFER] | excitation from the previous sample day's morning, weeks to months earlier, improves the next day's fit for 115/115 symbol-transfers, pooled t = 14.0 (the transfer into 2019-12-30, not counted: 23/23) | **supported** |
+| X1. Baseline [HMD-X1-BASELINE-DAYS] | a constant baseline gives a higher branching ratio on 138/138 new symbol-days (sign test p = 3e-42), median difference 0.002 | as on 2019-12-30 |
+| X2. Direction [HMD-X2-DIRECTION-DAYS] | next-move hit rate 51% (median; "reverse the last move" 50%); the taker rule nets -5.1 cents per share per trade on average after costs (t = -11.9 over 113 symbol-days), gross about zero | **no edge** |
+| X3. Alerts [HMD-X3-ALERTS-DAYS] | when the intensity reaches 3 times its training mean (0.06% of the time), the next 5 minutes are busier on 70% of new symbol-days (median lift 1.20; rule: 80%) | not informative under the rule |
+
+* As pre-registered, BX symbol-days with fewer than 100 BX trades are dropped: SOXX on 2019-07-30, 2019-08-30,
+  2019-10-30 and 2020-01-30, and ASML on 2019-07-30 (133 of 138 remain).
+* In M3, 17 symbol-days (13 on new days) have no rank correlation for the single-exponential forecast, because its
+  forecast is constant over the evaluation window; they count as "not better".
+* NVDA -> AMD, "mutual, not directional" on 2019-12-30, is directional on 5 of the 6 new days: the one-day reading
+  did not generalise for that pair. SMH -> AMD missed the across-day bar by one day.
+
+## Live data (exploratory) [HMD-L1-LIVE-CRYPTO]
+
+The live layer ([LIVE.md](LIVE.md), tutorial chapter 10) ran for two hours on 2026-12-15 (19:27-21:27 UTC) on the
+public trade feeds of Coinbase (BTC-USD, ETH-USD) and Kraken (BTC/USD): 82,916 trades after merging fills. The
+model was refitted every 15 minutes on the trailing hour and each fit was adopted at the next five-minute block, so
+every block was scored out of sample. The study was not pre-registered.
+
+* The continuously refitted Hawkes model beat the Poisson model in 21 of 21 blocks on each stream (Newey-West t
+  13.5, 4.6 and 11.1; total gains 37,375, 3,873 and 2,559 nats). Median branching ratios 0.39, 0.21 and 0.17; mean
+  lags 4-6 ms. The single exponential kernel fails the time-rescaling KS test in sample on every stream (median p
+  from 1e-28 to 3e-6).
+* Alerts (intensity at least 3 times the window's mean rate) lasted a median of 1 second, one tick of the grid, as
+  millisecond kernels imply. Trading in the 5 minutes after an alert onset ran at 1.00, 1.03 and 1.02 times the
+  session mean (circular-shift p = 0.60, 0.075 and 0.38): no information at that horizon, in line with X3.
+* Data quality: no trade-id gaps or disconnects. Coinbase once delivered about 20 seconds of trades late (19:45
+  UTC); those 111 trades (94 BTC-USD, 17 ETH-USD) were left out of the 19:45-19:50 block scores.
+
+**Daily job.** The daily burst-alert rule of [HMD-X3-ALERTS-DAILY] runs on fresh Yahoo prices with every parameter
+frozen from 2000-2012 and keeps a track record (`results/live/daily_alerts.json`, `results/live/daily_track.csv`).
+The first run, as of 2026-12-15, raised alerts for AMD, AVGO, MU, INTC and AMAT, the same five stocks as the
+EWMA-t comparator. No outcome exists yet, so there is no live result to report.
+
 ## Synthetic validation [HMD-S1, HMD-S2, HMD-S3]
 
 * Recovery: over 100 simulated paths of about 2,500 events, 95% intervals covered the true alpha, beta and mu 96%, 98%
@@ -153,6 +211,13 @@ cross-sector links is significant.
 * Ties: two series linked only by same-day common shocks show spurious cross-excitation of about 0.2 in both
   directions in a continuous-time model with jittered timestamps; the discrete-time model finds lagged excitation of
   0.00 and 0.05 and a co-occurrence ratio of 9.0.
+* ITCH extractor: 17 unit tests (`tests/test_itch.py`) build small binary ITCH 5.0 files from scratch and compare
+  the extractor's output with hand-worked values and with a deliberately naive order-book reference on random order
+  flow, including gzip streams read in chunks down to one byte, a cut final message and an empty file. On the real
+  2019-12-30 file, reading the raw and the compressed file gives identical arrays (268,744,780 messages).
+* Live engine: the streaming intensity, compensator and log-likelihood equal the batch code to a relative 1e-11,
+  block scores equal the batch block likelihoods, and the exact event-by-event simulator passes time-rescaling tests
+  under the true parameters (`tests/test_live.py`, 22 tests).
 
 ## Corrections and deviations from the pre-registration
 
@@ -183,18 +248,26 @@ cross-sector links is significant.
   morning estimates (fully out of sample); the BX test uses the full BX day; the daily network uses yearly
   baselines; the baseline-misspecification comparison is reported for the full day and the training window.
 * **Added analyses, labelled exploratory:** the multi-scale forecast in Q3, the week-of-quarter calendar baseline for
-  EDGAR arrivals, earnings releases as an exogenous input, the network-vs-own-excitation out-of-sample comparison, and
-  the first-filing robustness check for bankruptcies.
+  EDGAR arrivals, earnings releases as an exogenous input, the network-vs-own-excitation out-of-sample comparison, the
+  first-filing robustness check for bankruptcies, and the live session.
+* **Addendum 1 ran as written.** The fast placebo passed its validation before use, no day was excluded, and the BX
+  symbol-days dropped by the 100-trade rule are listed above. Choice the addendum left open: in M3 a symbol-day whose
+  Hawkes forecast is constant (no rank correlation) counts as "not better"; leaving those out also gives 0%.
 
 ## What this does and does not show
 
 * Clustering of trades and quote changes is real, strong (branching about 0.4-0.5 with an exponential kernel, about
-  0.6-0.7 with long-memory kernels), survives out of sample within the day and on another venue, and is mostly a
-  millisecond phenomenon on this day.
+  0.6-0.7 with long-memory kernels) and mostly a millisecond phenomenon. It survives out of sample within the day, on
+  another venue, from one sample day to the next and on all seven sample days, and it shows up in two hours of
+  crypto trade feeds as well.
+* At millisecond scale, trading in QQQ leads NVDA and SPY, and SMH leads NVDA, on most of the seven days; NVDA leads
+  AMD on five of the six new days.
 * At daily frequency, after scaling by recent volatility, large moves do not self-excite and do not propagate with a
   lag between semiconductor stocks; they co-occur on the same day.
-* Nothing here is a tradable edge: direction calls are at chance, burst forecasts do not beat a volatility model,
-  and alert precision does not beat a volatility filter.
-* Limits: one ITCH day (2019-12-30, low volume), Nasdaq's own book rather than the consolidated tape, a semiconductor
+* Nothing here is a tradable edge: direction calls are at chance and the taker rule loses after costs on every symbol-day
+  that traded (128 of 128 over the seven days),
+  burst forecasts do not beat a volatility model, alert precision does not beat a volatility filter, intraday alerts
+  missed their pre-registered bar on the new days, and the live alerts carry no information at five minutes.
+* Limits: seven ITCH sample days from 2019-2020, Nasdaq's own book rather than the consolidated tape, a semiconductor
   universe chosen with hindsight for the daily network (the sector index is survivorship-free, the named stocks are
-  not), and SEC filing dates rather than event times for bankruptcies.
+  not), SEC filing dates rather than event times for bankruptcies, and a single exploratory two-hour live session.

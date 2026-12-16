@@ -1,0 +1,173 @@
+{
+ "schema": "hmd-daily-alert-model-1.0",
+ "source_experiment": "HMD-X3-ALERTS-DAILY",
+ "train_window": [
+  "2000-01-03",
+  "2012-12-31"
+ ],
+ "event": "burst day: |r_t| above the stock's training 97.5% quantile of |r|",
+ "hawkes": "discrete-time Hawkes, constant baseline: lambda_t = mu + alpha * F_t, F_t = sum_{k>=1} (1 - a) a^(k-1) B_{t-k}, a = exp(-beta); P(burst) = 1 - exp(-lambda_t)",
+ "alert": "P(burst tomorrow) above the training 90th percentile",
+ "comparator": "EWMA(0.94) volatility with Student-t tails, alert at the same training alert rate",
+ "ewma": {
+  "lambda": 0.94,
+  "burn": 60
+ },
+ "self_check_max_abs_diff": 0.0,
+ "datasets": [
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "aa702a0fbd715e46961450993c1822c138998387b02ee43183379ad6f007f6f2",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-12-06T03:21:23+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  },
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "stocks": {
+  "NVDA": {
+   "q_abs_return": 0.10386479999999991,
+   "mu": 0.009059928593118506,
+   "alpha": 0.6376975035492355,
+   "beta": 0.072789994607639,
+   "t_dof": 5.483397179341861,
+   "threshold_hawkes": 0.061278541335148574,
+   "threshold_ewma_t": 0.10448785283502258,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "AMD": {
+   "q_abs_return": 0.10746359999999988,
+   "mu": 0.0062946464783187744,
+   "alpha": 0.7474046733208803,
+   "beta": 0.02089271858497331,
+   "t_dof": 5.553731976840007,
+   "threshold_hawkes": 0.053763955484263326,
+   "threshold_ewma_t": 0.06563442171068365,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "AVGO": {
+   "q_abs_return": 0.06529325000000001,
+   "mu": 0.020356027318554203,
+   "alpha": 0.19086619019086473,
+   "beta": 0.22203984137359575,
+   "t_dof": 5.757294721666254,
+   "threshold_hawkes": 0.039094227969337016,
+   "threshold_ewma_t": 0.035000519330278076,
+   "train_alert_rate": 0.10050251256281408,
+   "train_burst_rate": 0.02512562814070352
+  },
+  "MU": {
+   "q_abs_return": 0.10439059999999963,
+   "mu": 0.004128716379341166,
+   "alpha": 0.8268639233943632,
+   "beta": 0.037532295356244916,
+   "t_dof": 8.13343013259145,
+   "threshold_hawkes": 0.06966542636101888,
+   "threshold_ewma_t": 0.08365831531702698,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "INTC": {
+   "q_abs_return": 0.06832079999999995,
+   "mu": 0.00467398817441673,
+   "alpha": 0.8060412730280095,
+   "beta": 0.05030019533000441,
+   "t_dof": 7.81588258621761,
+   "threshold_hawkes": 0.07556487146778089,
+   "threshold_ewma_t": 0.10272701944375529,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "QCOM": {
+   "q_abs_return": 0.08271459999999965,
+   "mu": 0.002290924325903537,
+   "alpha": 0.8657575864833611,
+   "beta": 0.02999235171833493,
+   "t_dof": 6.568789753004295,
+   "threshold_hawkes": 0.09239175513359497,
+   "threshold_ewma_t": 0.09807542684044962,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "TXN": {
+   "q_abs_return": 0.07602809999999995,
+   "mu": 0.0034923783477945475,
+   "alpha": 0.8522800713282761,
+   "beta": 0.02206188426476542,
+   "t_dof": 8.247369673086181,
+   "threshold_hawkes": 0.07834175617542707,
+   "threshold_ewma_t": 0.08967190732250471,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "AMAT": {
+   "q_abs_return": 0.08054009999999993,
+   "mu": 0.001813009613575721,
+   "alpha": 0.9270324424183116,
+   "beta": 0.03261967359080459,
+   "t_dof": 10.255417464557341,
+   "threshold_hawkes": 0.08283949482285674,
+   "threshold_ewma_t": 0.09157654363914824,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "LRCX": {
+   "q_abs_return": 0.0941238,
+   "mu": 0.005357381619817523,
+   "alpha": 0.7806268706794901,
+   "beta": 0.06437525834389066,
+   "t_dof": 7.355097005525312,
+   "threshold_hawkes": 0.07178107005645043,
+   "threshold_ewma_t": 0.09111615345172525,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "KLAC": {
+   "q_abs_return": 0.08668389999999994,
+   "mu": 0.00209611701542633,
+   "alpha": 0.9073685930908242,
+   "beta": 0.031939284494416666,
+   "t_dof": 8.715144562262587,
+   "threshold_hawkes": 0.09670819662612054,
+   "threshold_ewma_t": 0.10044499712996877,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "ADI": {
+   "q_abs_return": 0.08225009999999996,
+   "mu": 0.0017205729390054546,
+   "alpha": 0.9165082334015331,
+   "beta": 0.026741564531804617,
+   "t_dof": 7.635004083101158,
+   "threshold_hawkes": 0.08306430725933744,
+   "threshold_ewma_t": 0.09725609932406101,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  },
+  "MCHP": {
+   "q_abs_return": 0.08439919999999995,
+   "mu": 0.0034080624500577904,
+   "alpha": 0.8516005015532768,
+   "beta": 0.030459845321731367,
+   "t_dof": 7.251308585217477,
+   "threshold_hawkes": 0.07975976436291633,
+   "threshold_ewma_t": 0.07601377294164935,
+   "train_alert_rate": 0.10003059039461609,
+   "train_burst_rate": 0.02508412358519425
+  }
+ }
+}

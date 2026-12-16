@@ -17,6 +17,8 @@ LICENCE_CLASSES = {
     "open": "Public data that may be redistributed (SEC EDGAR, U.S. government works).",
     "exchange_sample": "Free exchange sample file; redistribution not permitted, derived statistics only.",
     "vendor": "Licensed or terms-restricted vendor data (CRSP via WRDS, Yahoo Finance); derived statistics only.",
+    "exchange_feed": "Public exchange market-data feed read without a key (Coinbase, Kraken); raw trades stay local, "
+                     "derived statistics only.",
     "synthetic": "Simulated by this repository; fully reproducible from the seed.",
 }
 

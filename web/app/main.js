@@ -1,22 +1,25 @@
 // @ts-check
 /** Hawkes Market Detective research terminal: bootstrap, tabs, data loading, theme following. */
-import { h } from "./ui.js?v=0a860e5025";
-import * as L from "./tabs_lab.js?v=0a860e5025";
-import * as R from "./tabs_data.js?v=0a860e5025";
+import { h } from "./ui.js?v=111529ed64";
+import * as L from "./tabs_lab.js?v=111529ed64";
+import * as R from "./tabs_data.js?v=111529ed64";
+import * as V from "./tabs_live.js?v=111529ed64";
 
 const DATA = new URL("../data/", import.meta.url);
-const VERSION = "0a860e5025";
+const VERSION = "111529ed64";
 const TABS = [
   { id: "overview", label: "Overview", needs: ["overview"], render: L.overview },
   { id: "simulate", label: "Simulator", needs: [], render: L.simulator },
   { id: "estimate", label: "Estimation", needs: [], render: L.estimation },
   { id: "market", label: "Market data", needs: ["itch"], render: R.market },
   { id: "network", label: "Contagion network", needs: ["networks"], render: R.networkTab },
-  { id: "research", label: "Research results", needs: ["overview", "itch", "daily", "edgar"], render: R.research },
+  { id: "research", label: "Research results", needs: ["overview", "itch", "itch_days", "daily", "edgar"], render: R.research },
   { id: "alerts", label: "Alerts & trading", needs: ["itch", "daily"], render: R.alerts },
+  { id: "live", label: "Live", needs: ["live"], render: V.live },
   { id: "math", label: "Math", needs: [], render: L.math },
   { id: "downloads", label: "Downloads", needs: ["overview"], render: R.downloads },
 ];
+const keyOf = (i) => (i === 9 ? "0" : String(i + 1));       // keys 1-9, then 0 for the tenth tab
 
 /** @type {Record<string, any>} */
 const D = {};
@@ -36,7 +39,7 @@ export function mount(host) {
   const tabs = h("div.hmd-tabs", { role: "tablist", "aria-label": "Terminal sections" });
   const btns = TABS.map((t, i) => {
     const b = h("button.hmd-tab", { type: "button", role: "tab", "aria-selected": "false", id: `hmd-tab-${t.id}`, "aria-controls": "hmd-panel" },
-      h("kbd", String(i + 1)), t.label);
+      h("kbd", keyOf(i)), t.label);
     b.addEventListener("click", () => show(t.id, true));
     return b;
   });
@@ -46,11 +49,12 @@ export function mount(host) {
     h("div.hmd-brand", "HMD ", h("span", "▸"), " HAWKES MARKET DETECTIVE"),
     h("div.hmd-status",
       h("span.hmd-chip", h("span.hmd-dot"), "engine ", h("b", "hmd-engine-1.0.0")),
-      h("span.hmd-chip", "intraday ", h("b", "ITCH 2019-12-30")),
+      h("span.hmd-chip", "intraday ", h("b", "ITCH, 7 days 2019-20")),
       h("span.hmd-chip", "daily ", h("b", "CRSP 1990-2024 + 2025-26")),
-      h("span.hmd-chip", "events ", h("b", "SEC EDGAR 2004-2026"))));
+      h("span.hmd-chip", "events ", h("b", "SEC EDGAR 2004-2026")),
+      h("span.hmd-chip", "live ", h("b", "Coinbase + Kraken"))));
   const foot = h("div.hmd-foot",
-    h("span", "Pre-registered (9cc3682). Synthetic results are labelled; nothing here is a claim of a tradable edge."),
+    h("span", "Pre-registered (9cc3682; seven-day addendum a11ac55). Synthetic, historical and live results are labelled; nothing here is a claim of a tradable edge."),
     h("span", h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective", target: "_blank", rel: "noopener" }, "source"), " · MIT"));
   host.replaceChildren(top, tabs, body, foot);
   let current = null;
@@ -76,8 +80,8 @@ export function mount(host) {
   host.addEventListener("keydown", (ev) => {
     const tgt = /** @type {HTMLElement} */ (ev.target);
     if (["INPUT", "SELECT", "TEXTAREA"].includes(tgt.tagName)) return;
-    const n = Number(ev.key);
-    if (n >= 1 && n <= TABS.length) { show(TABS[n - 1].id, true); ev.preventDefault(); }
+    const n = TABS.findIndex((_, i) => keyOf(i) === ev.key);
+    if (n >= 0 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { show(TABS[n].id, true); ev.preventDefault(); }
     if (tgt.getAttribute("role") === "tab" && (ev.key === "ArrowRight" || ev.key === "ArrowLeft")) {
       const i = TABS.findIndex((t) => t.id === current);
       const j = (i + (ev.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;

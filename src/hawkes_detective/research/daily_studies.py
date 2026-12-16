@@ -180,8 +180,43 @@ def _burst_setup():
         p_e = 2 * stats.t.sf(q / sig_prev.to_numpy() * sc, nu)
         base = float(burst[tr[0]:tr[1]][v[tr[0]:tr[1]]].mean())
         out[name] = {"burst": burst, "valid": v, "p_h": p_h, "p_e": p_e, "base": base, "q": q, "nu": nu,
-                     "alpha": float(fit.alpha[0, 0])}
+                     "alpha": float(fit.alpha[0, 0]), "mu": float(fit.mu[0, 0]), "beta": float(fit.beta[0])}
     return R.index, rows, out
+
+
+def daily_alert_model() -> dict:
+    """The burst-alert model of HMD-X3-ALERTS-DAILY, frozen for live use (live/daily.py).
+
+    Everything is estimated on 2000-2012 only, exactly as in run_alerts. A self-check recomputes the Hawkes
+    probabilities on the whole panel from the exported numbers alone and reports the largest difference."""
+    from ..discrete import geometric_features
+    dates, rows, S = _burst_setup()
+    tr = rows["train"]
+    stocks, max_diff = {}, 0.0
+    for name, s in S.items():
+        v = s["valid"]
+        mtr = np.zeros(len(v), bool)
+        mtr[tr[0]:tr[1]] = True
+        mtr &= v
+        ph, pe = s["p_h"], s["p_e"]
+        thr_h = float(np.quantile(ph[mtr], 0.9))
+        rate = float((ph[mtr] > thr_h).mean())
+        thr_e = float(np.quantile(pe[mtr], 1 - rate))
+        F = geometric_features(s["burst"].astype(float)[:, None], s["beta"])[:, 0]
+        re = -np.expm1(-(s["mu"] + s["alpha"] * F))
+        max_diff = max(max_diff, float(np.max(np.abs(re - ph))))
+        stocks[name] = {"q_abs_return": float(s["q"]), "mu": s["mu"], "alpha": s["alpha"], "beta": s["beta"],
+                        "t_dof": float(s["nu"]), "threshold_hawkes": thr_h, "threshold_ewma_t": thr_e,
+                        "train_alert_rate": rate, "train_burst_rate": float(s["base"])}
+    return {"schema": "hmd-daily-alert-model-1.0", "source_experiment": "HMD-X3-ALERTS-DAILY",
+            "train_window": [str(dates[tr[0]].date()), str(dates[tr[1] - 1].date())],
+            "event": "burst day: |r_t| above the stock's training 97.5% quantile of |r|",
+            "hawkes": "discrete-time Hawkes, constant baseline: lambda_t = mu + alpha * F_t, "
+                      "F_t = sum_{k>=1} (1 - a) a^(k-1) B_{t-k}, a = exp(-beta); P(burst) = 1 - exp(-lambda_t)",
+            "alert": "P(burst tomorrow) above the training 90th percentile",
+            "comparator": "EWMA(0.94) volatility with Student-t tails, alert at the same training alert rate",
+            "ewma": {"lambda": 0.94, "burn": 60}, "self_check_max_abs_diff": max_diff,
+            "datasets": export.data_provenance(DATASETS), "stocks": stocks}
 
 
 def run_q3():

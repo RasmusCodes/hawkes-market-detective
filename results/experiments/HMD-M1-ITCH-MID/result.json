@@ -1,0 +1,143 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-M1-ITCH-MID",
+ "title": "Hawkes vs Poisson on seven trading days: ITCH mid-price changes",
+ "question": "M1",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+ "created_utc": "2026-12-15T02:29:23+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "a11ac55",
+ "data": [
+  {
+   "dataset": "itch_20190130_nasdaq_mid",
+   "file": "20190130_nasdaq_mid.parquet",
+   "sha256": "3a9e49a4fa0ddc9cce24e76f17d6e91fbcdc64924ce629874eda626d3ac4c794",
+   "rows": 1253985,
+   "source": "01302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:07+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2019-01-30"
+  },
+  {
+   "dataset": "itch_20190327_nasdaq_mid",
+   "file": "20190327_nasdaq_mid.parquet",
+   "sha256": "0a9e755716255aa8798362ea9134ce31f7261c3c8c68ca7cd4ab0a682a241fe0",
+   "rows": 1180610,
+   "source": "03272019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:14+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2019-03-27"
+  },
+  {
+   "dataset": "itch_20190730_nasdaq_mid",
+   "file": "20190730_nasdaq_mid.parquet",
+   "sha256": "79318b25b7fa1e33d3308db1f59780cb7da09018a3ccded11bfebd8604662b37",
+   "rows": 670211,
+   "source": "07302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:29+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2019-07-30"
+  },
+  {
+   "dataset": "itch_20190830_nasdaq_mid",
+   "file": "20190830_nasdaq_mid.parquet",
+   "sha256": "355f3c15b54d8879bd4bc1467318b85bebde8c39c0b0a7aca864d6ffa640c53e",
+   "rows": 858225,
+   "source": "08302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:49+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2019-08-30"
+  },
+  {
+   "dataset": "itch_20191030_nasdaq_mid",
+   "file": "20191030_nasdaq_mid.parquet",
+   "sha256": "fb19ca79ed287a1907f941a0c60c8828d6adb2884266882e4fceed9ecc650604",
+   "rows": 866650,
+   "source": "10302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:03+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2019-10-30"
+  },
+  {
+   "dataset": "itch_20191230_nasdaq_mid",
+   "file": "20191230_nasdaq_mid.parquet",
+   "sha256": "d6bc7299fdb90ac454d771549841b7419dc9690d4158b7046b0978629c534af0",
+   "rows": 844508,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:18+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2019-12-30"
+  },
+  {
+   "dataset": "itch_20200130_nasdaq_mid",
+   "file": "20200130_nasdaq_mid.parquet",
+   "sha256": "d59ae7313539d007206f7fc2a4f2b6adc251d9da0d5bcaf5720699b01d55d81a",
+   "rows": 2066030,
+   "source": "01302020.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:26+00:00",
+   "notes": "Nasdaq-book best bid/ask midpoint changes (not NBBO), 2020-01-30"
+  }
+ ],
+ "parameters": {
+  "addendum": "docs/PREREGISTRATION_ADDENDUM_1.md",
+  "days": [
+   "2019-01-30",
+   "2019-03-27",
+   "2019-07-30",
+   "2019-08-30",
+   "2019-10-30",
+   "2019-12-30",
+   "2020-01-30"
+  ],
+  "new_days": [
+   "2019-01-30",
+   "2019-03-27",
+   "2019-07-30",
+   "2019-08-30",
+   "2019-10-30",
+   "2020-01-30"
+  ],
+  "train": "09:30-13:00",
+  "test": "13:00-16:00",
+  "blocks": "5 minutes (36)",
+  "baseline_bins": "30 minutes",
+  "oos_protocol": "excitation frozen at training estimates; every model's baseline re-estimated on the test window",
+  "rule": "on each new day >= 80% of series Holm-significant (H1 vs P1, one-sided 5%)",
+  "power_law_names": [
+   "AMD",
+   "NVDA",
+   "MU",
+   "INTC",
+   "QCOM",
+   "AMAT"
+  ],
+  "min_training_events": 100
+ },
+ "metrics": {
+  "n_new_days": 6,
+  "n_new_days_rule_met": 6,
+  "supported": true,
+  "min_share_supported_new_days": 1.0,
+  "n_symbol_days_new": 138,
+  "n_symbol_days_supported_new": 138,
+  "n_symbol_days_positive_gain_new": 138,
+  "median_branching_H1_new": 0.5235073604406272,
+  "median_mean_lag_ms_H1_new": 0.6706474528331803,
+  "n_HM_beats_H1_new": 125,
+  "orig_day_n_supported": 23,
+  "orig_day_n_series": 23,
+  "n_dropped_symbol_days": 0
+ },
+ "verdict": "Hawkes beats the same-baseline Poisson model out of sample (Holm 5%) for at least 80% of mid-price series on 6/6 new days (138/138 symbol-days; lowest daily share 100%): supported under addendum rule M1.",
+ "notes": "",
+ "tables": [
+  "by_day_symbol.csv",
+  "by_day.csv",
+  "dropped.csv"
+ ]
+}

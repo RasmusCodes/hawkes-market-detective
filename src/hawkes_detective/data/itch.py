@@ -16,9 +16,14 @@ U replace) to obtain:
 
 Message layouts follow the TotalView-ITCH 5.0 specification; the hft-sim project validated the same file
 (0 inconsistencies in a full book rebuild), and ``extract`` re-checks the length of every parsed message.
+
+Input can be the decompressed file (read through a memory map) or the published ``.gz`` file, which is
+decompressed in fixed-size chunks; a message cut by a chunk boundary is carried into the next chunk, so the
+two paths produce byte-identical output (tests/test_itch.py checks this with chunks as small as one byte).
 """
 from __future__ import annotations
 
+import gzip
 import heapq
 import json
 import mmap
@@ -46,11 +51,16 @@ _R = struct.Struct(">8s")
 
 
 def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_every: int = 25_000_000,
-            log=print) -> dict:
-    """Stream the file once and write <out_dir>/<SYM>_trades.npz, _quotes.npz, _crosses.npz + manifest.json."""
+            log=print, chunk_bytes: int = 1 << 26) -> dict:
+    """Stream the file once and write <out_dir>/<SYM>_trades.npz, _quotes.npz, _crosses.npz + manifest.json.
+
+    ``path`` may be the decompressed file or the ``.gz`` file; ``chunk_bytes`` sets the decompression chunk.
+    """
     path = Path(path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if chunk_bytes < 1:
+        raise ValueError("chunk_bytes must be positive")
     wanted = {s.upper().encode().ljust(8) for s in symbols}
     is_target = bytearray(65536)
     loc_sym: dict[int, str] = {}
@@ -89,22 +99,28 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
             heapq.heappush(heaps[(loc, side)], -price if side == 0 else price)
 
     t_start = time.time()
-    with open(path, "rb") as fh:
-        mm = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
-        size = mm.size()
-        pos = 0
-        n = 0
-        while pos + 2 <= size:
-            ln = (mm[pos] << 8) | mm[pos + 1]
+
+    def run(buf, pos: int, end: int, n: int, frac) -> tuple[int, int]:
+        """Parse every complete message in buf[pos:end]; return (offset of the first incomplete message, n)."""
+        while pos + 2 <= end:
+            ln = (buf[pos] << 8) | buf[pos + 1]
             m = pos + 2
+            if m + ln > end:              # message continues in the next chunk
+                break
             pos = m + ln
             n += 1
             if n % progress_every == 0:
-                log(f"  {n / 1e6:.0f}M messages, {100 * m / size:.1f}% of file, {time.time() - t_start:.0f}s")
-            typ = mm[m]
-            loc = (mm[m + 1] << 8) | mm[m + 2]
+                log(f"  {n / 1e6:.0f}M messages, {100 * frac(m):.1f}% of file, {time.time() - t_start:.0f}s")
+            if ln < 12:                   # shorter than any ITCH 5.0 message: malformed, skip it
+                counts["length_mismatch"] += 1
+                continue
+            typ = buf[m]
+            loc = (buf[m + 1] << 8) | buf[m + 2]
             if typ == 82:  # 'R' stock directory
-                (stock,) = _R.unpack_from(mm, m + 11)
+                if ln != 39:
+                    counts["length_mismatch"] += 1
+                    continue
+                (stock,) = _R.unpack_from(buf, m + 11)
                 if stock in wanted:
                     sym = stock.decode().strip()
                     is_target[loc] = 1
@@ -117,8 +133,11 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
                     crosses[loc] = []
                 continue
             if typ == 83:  # 'S' system event
-                hi, lo = _TS.unpack_from(mm, m + 5)
-                system.append(((hi << 32) | lo, chr(mm[m + 11])))
+                if ln != 12:
+                    counts["length_mismatch"] += 1
+                    continue
+                hi, lo = _TS.unpack_from(buf, m + 5)
+                system.append(((hi << 32) | lo, chr(buf[m + 11])))
                 continue
             if not is_target[loc]:
                 continue
@@ -126,16 +145,16 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
             if EXPECTED_LEN.get(typ, ln) != ln:
                 counts["length_mismatch"] += 1
                 continue
-            hi, lo = _TS.unpack_from(mm, m + 5)
+            hi, lo = _TS.unpack_from(buf, m + 5)
             ts = (hi << 32) | lo
             if typ == 65 or typ == 70:  # 'A' / 'F' add order
-                ref, side_b, shares, _stock, price = _A.unpack_from(mm, m + 11)
+                ref, side_b, shares, _stock, price = _A.unpack_from(buf, m + 11)
                 side = 0 if side_b == b"B" else 1
                 orders[ref] = [loc, side, price, shares]
                 add_level(loc, side, price, shares)
                 update_quote(loc, ts)
             elif typ == 69:  # 'E' executed at the resting order's price
-                ref, shares, match = _E.unpack_from(mm, m + 11)
+                ref, shares, match = _E.unpack_from(buf, m + 11)
                 o = orders.get(ref)
                 if o is None:
                     counts["unknown_ref"] += 1
@@ -148,7 +167,7 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
                     del orders[ref]
                 update_quote(loc, ts)
             elif typ == 67:  # 'C' executed with price
-                ref, shares, match, printable, price = _C.unpack_from(mm, m + 11)
+                ref, shares, match, printable, price = _C.unpack_from(buf, m + 11)
                 o = orders.get(ref)
                 if o is None:
                     counts["unknown_ref"] += 1
@@ -162,7 +181,7 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
                     del orders[ref]
                 update_quote(loc, ts)
             elif typ == 88:  # 'X' partial cancel
-                ref, shares = _X.unpack_from(mm, m + 11)
+                ref, shares = _X.unpack_from(buf, m + 11)
                 o = orders.get(ref)
                 if o is None:
                     counts["unknown_ref"] += 1
@@ -173,7 +192,7 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
                     del orders[ref]
                 update_quote(loc, ts)
             elif typ == 68:  # 'D' delete
-                (ref,) = _D.unpack_from(mm, m + 11)
+                (ref,) = _D.unpack_from(buf, m + 11)
                 o = orders.pop(ref, None)
                 if o is None:
                     counts["unknown_ref"] += 1
@@ -181,7 +200,7 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
                 levels[(loc, o[1])][o[2]] -= o[3]
                 update_quote(loc, ts)
             elif typ == 85:  # 'U' replace: delete old, add new (same side)
-                old, new, shares, price = _U.unpack_from(mm, m + 11)
+                old, new, shares, price = _U.unpack_from(buf, m + 11)
                 o = orders.pop(old, None)
                 if o is None:
                     counts["unknown_ref"] += 1
@@ -191,14 +210,41 @@ def extract(path: str | Path, symbols: list[str], out_dir: str | Path, progress_
                 add_level(loc, o[1], price, shares)
                 update_quote(loc, ts)
             elif typ == 80:  # 'P' trade against a non-displayed order
-                ref, _side, shares, _stock, price, match = _P.unpack_from(mm, m + 11)
+                ref, _side, shares, _stock, price, match = _P.unpack_from(buf, m + 11)
                 trades[loc].append((ts, price, shares, 2, 0, match))
             elif typ == 81:  # 'Q' cross (auction)
-                shares, _stock, price, match, ctype = _Q.unpack_from(mm, m + 11)
+                shares, _stock, price, match, ctype = _Q.unpack_from(buf, m + 11)
                 crosses[loc].append((ts, price, shares, ord(ctype)))
-        counts["messages"] = n
-        mm.close()
-    manifest = {"source_file": path.name, "source_bytes": path.stat().st_size, "symbols": {},
+        return pos, n
+
+    compressed = path.suffix.lower() == ".gz"
+    n = 0
+    if not compressed:
+        decompressed = path.stat().st_size
+        if decompressed:
+            with open(path, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                pos, n = run(mm, 0, decompressed, 0, lambda m: m / decompressed)
+        else:
+            pos = 0
+        trailing = decompressed - pos
+    else:
+        csize = path.stat().st_size
+        decompressed = 0
+        buf = b""
+        with open(path, "rb") as raw, gzip.GzipFile(fileobj=raw, mode="rb") as gz:
+            while True:
+                data = gz.read(chunk_bytes)
+                if not data:
+                    break
+                decompressed += len(data)
+                buf = buf + data if buf else data
+                pos, n = run(buf, 0, len(buf), n, lambda m: raw.tell() / max(csize, 1))
+                buf = buf[pos:]
+        trailing = len(buf)
+    counts["messages"] = n
+    counts["trailing_bytes"] = trailing      # bytes of an incomplete final message (0 for a complete file)
+    manifest = {"source_file": path.name, "source_bytes": path.stat().st_size, "compressed": compressed,
+                "decompressed_bytes": decompressed, "symbols": {},
                 "counts": counts, "system_events": [(int(t), c) for t, c in system],
                 "seconds": round(time.time() - t_start, 1), "price_scale": 10000,
                 "time_unit": "nanoseconds since midnight US/Eastern"}

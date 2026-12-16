@@ -1,4 +1,4 @@
-"""Discrete-time multivariate Hawkes model for binned data (daily events), tutorial chapter 9.
+"""Discrete-time multivariate Hawkes model for binned data (daily events), tutorial chapter 7.
 
 With daily data, events of different assets on the same day are *simultaneous*: the clock cannot tell
 which came first, so neither can have caused the other. A continuous-time Hawkes model fitted to such

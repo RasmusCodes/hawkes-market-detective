@@ -1,4 +1,4 @@
-"""Forecasting with a fitted intensity, and an event-intensity alert rule (tutorial chapter 11).
+"""Forecasting with a fitted intensity, and an event-intensity alert rule (tutorial chapter 9).
 
 Expected future intensity for an exponential kernel. Let m(s) = E[lambda(t + s) | history up to t]. Each
 future event adds alpha beta e^{-beta u} to the intensity, so m solves the linear ODE

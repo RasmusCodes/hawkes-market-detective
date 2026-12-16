@@ -1,0 +1,52 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-M6-PLACEBO",
+ "title": "The intraday placebo with 1,000 shifts (2019-12-30) and its validation",
+ "question": "M6",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2019-12-30",
+ "created_utc": "2026-12-15T02:47:03+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "a11ac55",
+ "data": [
+  {
+   "dataset": "itch_20191230_nasdaq_trades",
+   "file": "20191230_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:18+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30; 0 unknown refs / length mismatches"
+  }
+ ],
+ "parameters": {
+  "addendum": "docs/PREREGISTRATION_ADDENDUM_1.md",
+  "validation": "20 original offsets (seed 20261128), original vs fixed-decay method",
+  "placebo_method": "fast",
+  "n_shifts": 1000,
+  "published_reference": "HMD-Q4-ITCH (20 shifts)"
+ },
+ "metrics": {
+  "validation_passed": true,
+  "validation_n_pass": 10,
+  "validation_max_diff_over_observed": 0.0007357878361490085,
+  "reproduction_max_rel_diff_observed": 1.9067303291819826e-10,
+  "reproduction_max_rel_diff_q95": 2.728701709031611e-10,
+  "placebo_method": "fast",
+  "n_shifts": 1000,
+  "n_links_beating_placebo": 10,
+  "max_placebo_p": 0.000999000999,
+  "n_links_directional": 3
+ },
+ "verdict": "Fast placebo validated on 10/10 links (largest null difference 0.07% of the observed value). With 1000 shifts on 2019-12-30, 10/10 links lie above the placebo 95% quantile (largest placebo p = 0.0010) and 3 meet the full directional rule.",
+ "notes": "",
+ "tables": [
+  "validation.csv",
+  "links_1000_shifts.csv",
+  "published_20_shifts.csv"
+ ]
+}

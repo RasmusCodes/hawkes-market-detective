@@ -1,0 +1,144 @@
+{
+ "schema": "hmd-daily-alerts-1.0",
+ "label": "live",
+ "generated_utc": "2026-12-16T00:40:18+00:00",
+ "model_version": "hmd-engine-1.0.0",
+ "model": "results/live/daily_alert_model.json",
+ "source_experiment": "HMD-X3-ALERTS-DAILY",
+ "data_source": "Yahoo Finance public chart API, adjusted close (fetched 2026-12-16T00:40:18+00:00)",
+ "as_of": "2026-12-15",
+ "n_alerts_hawkes": 5,
+ "n_alerts_ewma_t": 5,
+ "stocks": [
+  {
+   "stock": "NVDA",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.037338655360397065,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.061278541335148574,
+   "p_ewma_t": 0.09069531574977086,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.10448785283502258
+  },
+  {
+   "stock": "AMD",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.055814070217933096,
+   "alert_hawkes": true,
+   "threshold_hawkes": 0.053763955484263326,
+   "p_ewma_t": 0.06925973254722355,
+   "alert_ewma_t": true,
+   "threshold_ewma_t": 0.06563442171068365
+  },
+  {
+   "stock": "AVGO",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.052658605875295965,
+   "alert_hawkes": true,
+   "threshold_hawkes": 0.039094227969337016,
+   "p_ewma_t": 0.10937337094977022,
+   "alert_ewma_t": true,
+   "threshold_ewma_t": 0.035000519330278076
+  },
+  {
+   "stock": "MU",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.10405437216269743,
+   "alert_hawkes": true,
+   "threshold_hawkes": 0.06966542636101888,
+   "p_ewma_t": 0.10923544551192754,
+   "alert_ewma_t": true,
+   "threshold_ewma_t": 0.08365831531702698
+  },
+  {
+   "stock": "INTC",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.18128395887929832,
+   "alert_hawkes": true,
+   "threshold_hawkes": 0.07556487146778089,
+   "p_ewma_t": 0.22112284273527966,
+   "alert_ewma_t": true,
+   "threshold_ewma_t": 0.10272701944375529
+  },
+  {
+   "stock": "QCOM",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.04575934827963071,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.09239175513359497,
+   "p_ewma_t": 0.04158276635070704,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.09807542684044962
+  },
+  {
+   "stock": "TXN",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.0555894930329428,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.07834175617542707,
+   "p_ewma_t": 0.06831482819893828,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.08967190732250471
+  },
+  {
+   "stock": "AMAT",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.10016039888441991,
+   "alert_hawkes": true,
+   "threshold_hawkes": 0.08283949482285674,
+   "p_ewma_t": 0.1220074957159732,
+   "alert_ewma_t": true,
+   "threshold_ewma_t": 0.09157654363914824
+  },
+  {
+   "stock": "LRCX",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.06221311298066109,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.07178107005645043,
+   "p_ewma_t": 0.07650351899795547,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.09111615345172525
+  },
+  {
+   "stock": "KLAC",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.07347076778646601,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.09670819662612054,
+   "p_ewma_t": 0.08520397102306684,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.10044499712996877
+  },
+  {
+   "stock": "ADI",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.07260827976183426,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.08306430725933744,
+   "p_ewma_t": 0.08280018053388152,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.09725609932406101
+  },
+  {
+   "stock": "MCHP",
+   "as_of": "2026-12-15",
+   "p_hawkes": 0.04386902749371933,
+   "alert_hawkes": false,
+   "threshold_hawkes": 0.07975976436291633,
+   "p_ewma_t": 0.07485118310896278,
+   "alert_ewma_t": false,
+   "threshold_ewma_t": 0.07601377294164935
+  }
+ ],
+ "track_record": {
+  "rows": 12,
+  "rows_with_outcome": 0,
+  "first_as_of": "2026-12-15",
+  "hawkes_alerts_scored": 0,
+  "hawkes_alert_hits": 0,
+  "ewma_alerts_scored": 0,
+  "ewma_alert_hits": 0,
+  "bursts": 0
+ }
+}

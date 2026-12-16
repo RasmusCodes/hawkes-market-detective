@@ -153,6 +153,46 @@ def test_multivariate_recovery_and_lr():
     np.testing.assert_allclose(m, [x.size / 20000.0 for x in per], rtol=0.06)
 
 
+def test_pooled_common_excitation_across_windows():
+    """One window: identical to fit_hawkes. Several windows: LR detects different excitation, not equal one."""
+    from hawkes_detective.pooled import fit_common_exponential
+    base = PiecewiseBaseline(np.arange(0.0, 3001.0, 750.0))
+    rng = np.random.default_rng(23)
+    sim = lambda a: simulate.simulate_hawkes_branching(0.6, ExpKernel(a, 4.0), 3000.0, rng, burn_in=50).times  # noqa: E731
+    w1 = sim(0.5)
+    one = fit_common_exponential([w1], 3000.0, base)
+    ref = U.fit_hawkes(w1, 3000.0, baseline=base)
+    assert abs(one["loglik"] - ref.loglik) < 1e-7 * abs(ref.loglik)
+    assert abs(one["beta"] / ref.kernel.beta - 1) < 1e-3 and abs(one["alpha"] - ref.branching_ratio) < 1e-4
+    np.testing.assert_allclose(one["mu"][0], ref.model.mu, rtol=1e-3)
+
+    def lr(windows):
+        own = sum(U.fit_hawkes(w, 3000.0, baseline=base).loglik for w in windows)
+        return 2 * (own - fit_common_exponential(windows, 3000.0, base)["loglik"])
+    same = [sim(0.5) for _ in range(3)]
+    diff = [sim(0.15), sim(0.5), sim(0.8)]
+    assert -1e-6 < lr(same) < stats.chi2.ppf(0.999, 4)
+    assert lr(diff) > stats.chi2.ppf(0.9999, 4)
+
+
+def test_fast_placebo_matches_slow_placebo():
+    """Fixed-decay placebo (addendum 1) against the original refit-everything placebo on the same offsets."""
+    from hawkes_detective.causality import placebo_shift_test, placebo_shift_test_fast
+    rng = np.random.default_rng(21)
+    A = np.array([[0.3, 0.0], [0.4, 0.2]])                   # type 0 excites type 1, not the reverse
+    s = simulate.simulate_multivariate_branching([0.2, 0.2], A, 1.5, 8000.0, rng, burn_in=100)
+    per = M.split_by_mark(s.times, s.marks, 2)
+    slow = placebo_shift_test(per, 8000.0, 1, 0, n_shifts=6, rng=np.random.default_rng(5), n_grid=10)
+    fast = placebo_shift_test_fast(per, 8000.0, 1, 0, shifts=slow["shifts"], n_grid=10)
+    assert fast["observed"] == slow["observed"]
+    np.testing.assert_allclose(fast["null"], slow["null"], atol=0.02)
+    assert slow["observed"] > 0.25 and max(fast["null"]) < 0.1 and fast["p_value"] == 1 / 7
+    # the vectorised draws of the fast test reproduce the scalar draws of the slow one (same seed, same offsets)
+    again = placebo_shift_test_fast(per, 8000.0, 1, 0, n_shifts=6, rng=np.random.default_rng(5), n_grid=10)
+    np.testing.assert_array_equal(again["shifts"], slow["shifts"])
+    assert again["null"] == fast["null"]
+
+
 def test_multivariate_thinning_matches_rates():
     rng = np.random.default_rng(19)
     A = np.array([[0.2, 0.3], [0.1, 0.4]])

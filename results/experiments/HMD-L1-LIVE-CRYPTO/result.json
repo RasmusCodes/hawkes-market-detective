@@ -1,0 +1,108 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-L1-LIVE-CRYPTO",
+ "title": "Live session: Hawkes vs Poisson and intensity alerts on public crypto trade feeds",
+ "question": "L1",
+ "result_kind": "live",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2026-12-15T19:27:54+00:00 to 2026-12-15T21:27:54+00:00",
+ "created_utc": "2026-12-16T05:32:46+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "a11ac55",
+ "data": [
+  {
+   "dataset": "live_session_live-20261215T192753Z-d7e603",
+   "file": "live.sqlite",
+   "sha256": "467248a394c5d18ee6912c361c3f582a00b795d2fc0628ffaadde29d95570f43",
+   "rows": 82916,
+   "source": "Coinbase Exchange public WebSocket (wss://ws-feed.exchange.coinbase.com), matches channel, no API key: BTC-USD, ETH-USD; Kraken public WebSocket v2 (wss://ws.kraken.com/v2), trade channel, no API key: BTC/USD",
+   "licence": "exchange_feed",
+   "built_utc": "2026-12-16T00:39:51+00:00",
+   "notes": "session live-20261215T192753Z-d7e603, 2026-12-15T19:27:54+00:00 to 2026-12-15T21:27:54+00:00; sha256 of the session's event rows in (stream, seq) order, not of the store file; raw trades stay in the local store"
+  }
+ ],
+ "parameters": {
+  "tick_s": 1.0,
+  "block_s": 300.0,
+  "trace_step_s": 5.0,
+  "horizon_s": 60.0,
+  "alert_enter": 3.0,
+  "alert_exit": 1.5,
+  "alert_cooldown_s": 60.0,
+  "fit_window_s": 3600.0,
+  "fit_every_s": 900.0,
+  "fit_warmup_s": 600.0,
+  "fit_min_events": 200,
+  "fit_history_s": 600.0,
+  "deterministic": false,
+  "lag_s": 2.0,
+  "duration_s": 7200.0
+ },
+ "metrics": {
+  "n_streams": 3,
+  "events": 82916,
+  "session_hours": 2.0037909703122243,
+  "gap_records": 0,
+  "nw_t_min": 4.5932244808186375,
+  "alert_lift_max": 1.0335086852983106,
+  "alert_lift_p_min": 0.07546226886556721,
+  "coinbase_BTC_USD_events": 63210,
+  "coinbase_BTC_USD_alpha_median": 0.386463061295138,
+  "coinbase_BTC_USD_mean_lag_ms_median": 5.337634811731515,
+  "coinbase_BTC_USD_blocks": 21,
+  "coinbase_BTC_USD_blocks_hawkes_better": 21,
+  "coinbase_BTC_USD_gain_total": 37374.795966957565,
+  "coinbase_BTC_USD_nw_t": 13.50318016865849,
+  "coinbase_BTC_USD_alerts": 84,
+  "coinbase_BTC_USD_alert_median_duration_s": 1.0,
+  "coinbase_BTC_USD_alert_onset_lift_300s": 1.003479465599419,
+  "coinbase_BTC_USD_alert_lift_p_shift": 0.6011994002998501,
+  "coinbase_ETH_USD_events": 13053,
+  "coinbase_ETH_USD_alpha_median": 0.20794685467503976,
+  "coinbase_ETH_USD_mean_lag_ms_median": 5.504630133602879,
+  "coinbase_ETH_USD_blocks": 21,
+  "coinbase_ETH_USD_blocks_hawkes_better": 21,
+  "coinbase_ETH_USD_gain_total": 3873.3039229589767,
+  "coinbase_ETH_USD_nw_t": 4.5932244808186375,
+  "coinbase_ETH_USD_alerts": 48,
+  "coinbase_ETH_USD_alert_median_duration_s": 1.0,
+  "coinbase_ETH_USD_alert_onset_lift_300s": 1.0335086852983106,
+  "coinbase_ETH_USD_alert_lift_p_shift": 0.07546226886556721,
+  "kraken_BTC_USD_events": 6653,
+  "kraken_BTC_USD_alpha_median": 0.1709628480413282,
+  "kraken_BTC_USD_mean_lag_ms_median": 4.0653000460198,
+  "kraken_BTC_USD_blocks": 21,
+  "kraken_BTC_USD_blocks_hawkes_better": 21,
+  "kraken_BTC_USD_gain_total": 2559.0701062892695,
+  "kraken_BTC_USD_nw_t": 11.126653941134787,
+  "kraken_BTC_USD_alerts": 36,
+  "kraken_BTC_USD_alert_median_duration_s": 1.0,
+  "kraken_BTC_USD_alert_onset_lift_300s": 1.0154848284960423,
+  "kraken_BTC_USD_alert_lift_p_shift": 0.3758120939530235
+ },
+ "verdict": "Live session 2026-12-15T19:27 to 21:27 UTC, 82,916 merged trades on 3 public crypto streams: the continuously refitted Hawkes model beat the Poisson model out of sample in 21/21, 21/21, 21/21 five-minute blocks (Newey-West t 4.6 to 13.5). Fitted kernels forget within ~5 ms, so alerts (lambda / mean rate >= 3) last a median 1 s; activity in the 5 minutes after an alert onset relative to the session mean: coinbase:BTC-USD 1.00 (p 0.601), coinbase:ETH-USD 1.03 (p 0.075), kraken:BTC-USD 1.02 (p 0.376). One exploratory session; no trading claim.",
+ "notes": "Exploratory, not pre-registered. Parameters were refitted every 15 minutes on the trailing hour and adopted only at the next 5-minute block, so every block is scored out of sample. Coinbase delivered the matches of the ~19 s before the subscription took effect with a delay at connect; their exchange timestamps are used and trade ids are contiguous from the first trade received.",
+ "tables": [
+  "by_stream.csv",
+  "params.csv",
+  "blocks.csv",
+  "alerts.csv"
+ ],
+ "extra": {
+  "session": "live-20261215T192753Z-d7e603",
+  "sources": [
+   {
+    "name": "coinbase",
+    "label": "live",
+    "description": "Coinbase Exchange public WebSocket (wss://ws-feed.exchange.coinbase.com), matches channel, no API key: BTC-USD, ETH-USD"
+   },
+   {
+    "name": "kraken",
+    "label": "live",
+    "description": "Kraken public WebSocket v2 (wss://ws.kraken.com/v2), trade channel, no API key: BTC/USD"
+   }
+  ]
+ }
+}

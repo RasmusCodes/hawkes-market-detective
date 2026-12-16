@@ -9,8 +9,8 @@
     "schema": {"const": "hmd-result-1.0"},
     "experiment_id": {"type": "string", "pattern": "^HMD-[A-Z0-9-]+$"},
     "title": {"type": "string"},
-    "question": {"type": "string", "description": "Q1-Q5 (pre-registered questions), X1-X4 (pre-specified analyses), S1-S3 (synthetic validation)"},
-    "result_kind": {"enum": ["synthetic", "historical", "out_of_sample", "backtest"]},
+    "question": {"type": "string", "description": "Q1-Q5 (pre-registered questions), M1-M7 (addendum 1, seven ITCH days), X1-X4 (pre-specified analyses), S1-S3 (synthetic validation), L1 (exploratory live session)"},
+    "result_kind": {"enum": ["synthetic", "historical", "out_of_sample", "backtest", "live"]},
     "oos": {"type": "boolean", "description": "true if the headline numbers are out of sample"},
     "costs": {"type": "string"},
     "period": {"type": "string"},
@@ -25,7 +25,7 @@
         "properties": {
           "dataset": {"type": "string"}, "file": {"type": ["string", "null"]}, "sha256": {"type": ["string", "null"]},
           "rows": {"type": ["integer", "null"]}, "source": {"type": ["string", "null"]},
-          "licence": {"enum": ["open", "exchange_sample", "vendor", "synthetic", null]},
+          "licence": {"enum": ["open", "exchange_sample", "exchange_feed", "vendor", "synthetic", null]},
           "built_utc": {"type": ["string", "null"]}, "notes": {"type": ["string", "null"]}
         },
         "required": ["dataset"]

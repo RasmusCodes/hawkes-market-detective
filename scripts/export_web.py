@@ -198,6 +198,76 @@ def export_golden():
     write("golden.json", out, ["synthetic"])
 
 
+def _cols(df, cols):
+    return records(df[[c for c in cols if c in df.columns]])
+
+
+def export_itch_days():
+    """Seven-day ITCH addendum (pre-registered in a11ac55): per-day summaries and per-symbol statistics."""
+    m1 = tab("HMD-M1-ITCH-TRADES", "by_day_symbol")
+    m1m = tab("HMD-M1-ITCH-MID", "by_day_symbol")
+    keep = ["day", "symbol", "n_test", "H1_branching", "H1_mean_lag_s", "H1_vs_P1_gain_per_event", "H1_vs_P1_t",
+            "supported"]
+    x2 = tab("HMD-X2-DIRECTION-DAYS", "by_day_symbol")
+    x3 = tab("HMD-X3-ALERTS-DAYS", "by_day_symbol")
+    x1 = tab("HMD-X1-BASELINE-DAYS", "by_day_symbol")
+    x1 = x1[x1.window == "full_day"]                       # the window the verdict uses
+    out = {"days": sorted(m1.day.astype(str).unique().tolist()),
+           "m1_trades_by_day": records(tab("HMD-M1-ITCH-TRADES", "by_day")),
+           "m1_mid_by_day": records(tab("HMD-M1-ITCH-MID", "by_day")),
+           "m1_trades": _cols(m1, keep), "m1_mid": _cols(m1m, keep),
+           "m2_by_symbol": records(tab("HMD-M2-ITCH-DAYS", "by_symbol")),
+           "m2_by_day_symbol": records(tab("HMD-M2-ITCH-DAYS", "by_day_symbol")),
+           "m3_by_day": records(tab("HMD-M3-ITCH-DAYS", "by_day")),
+           "m4_links": records(tab("HMD-M4-ITCH-DAYS", "links_across_days")),
+           "m4_links_by_day": _cols(tab("HMD-M4-ITCH-DAYS", "links_by_day"),
+                                    ["day", "new_day", "link", "alpha_16node", "alpha_reverse_16node", "asym_z",
+                                     "placebo_p", "n_shifts", "beats_placebo", "directional"]),
+           "m5_by_day": records(tab("HMD-M5-ITCH-BX-DAYS", "by_day")),
+           "m6_links": _cols(tab("HMD-M6-PLACEBO", "links_1000_shifts"),
+                             ["day", "link", "alpha_16node", "alpha_reverse_16node", "asym_z", "placebo_observed",
+                              "placebo_null_q95", "placebo_null_max", "placebo_p", "n_shifts", "beats_placebo",
+                              "directional"]),
+           "m6_validation": records(tab("HMD-M6-PLACEBO", "validation")),
+           "m7_by_transfer": records(tab("HMD-M7-ITCH-TRANSFER", "by_transfer")),
+           "x1_by_day": records(x1.groupby("day").agg(n=("diff", "size"), n_const_higher=("diff", lambda d: int((d > 0).sum())),
+                                                      median_diff=("diff", "median")).reset_index()),
+           "x2_by_day": records(x2.groupby("day").agg(median_hit_rate=("hit_rate_model", "median"),
+                                                      median_net_cents=("net_per_trade_usd", lambda v: 100 * v.median()))
+                                .reset_index()),
+           "x3_by_day": records(x3.groupby("day").agg(median_lift=("lift", "median"),
+                                                      share_lift_above_1=("lift", lambda v: float((v > 1).mean())))
+                                .reset_index()),
+           "verdicts": {e: rec(e)["verdict"] for e in ("HMD-M1-ITCH-TRADES", "HMD-M1-ITCH-MID", "HMD-M2-ITCH-DAYS",
+                                                       "HMD-M3-ITCH-DAYS", "HMD-M4-ITCH-DAYS", "HMD-M5-ITCH-BX-DAYS",
+                                                       "HMD-M6-PLACEBO", "HMD-M7-ITCH-TRANSFER",
+                                                       "HMD-X1-BASELINE-DAYS", "HMD-X2-DIRECTION-DAYS",
+                                                       "HMD-X3-ALERTS-DAYS")}}
+    write("itch_days.json", out, ["HMD-M1-ITCH-TRADES", "HMD-M1-ITCH-MID", "HMD-M2-ITCH-DAYS", "HMD-M3-ITCH-DAYS",
+                                  "HMD-M4-ITCH-DAYS", "HMD-M5-ITCH-BX-DAYS", "HMD-M6-PLACEBO", "HMD-M7-ITCH-TRANSFER",
+                                  "HMD-X1-BASELINE-DAYS", "HMD-X2-DIRECTION-DAYS", "HMD-X3-ALERTS-DAYS"])
+
+
+def export_live():
+    """Recorded live session (aggregates only) + its L1 record + the end-of-day alert board and track record."""
+    live = ROOT / "results" / "live"
+    out = {}
+    snap = live / "session_snapshot.json"
+    if snap.exists():
+        out["session"] = json.loads(snap.read_text(encoding="utf-8"))
+    if (RES / "HMD-L1-LIVE-CRYPTO" / "result.json").exists():
+        r = rec("HMD-L1-LIVE-CRYPTO")
+        out["l1"] = {"verdict": r["verdict"], "notes": r["notes"], "period": r["period"],
+                     "by_stream": records(tab("HMD-L1-LIVE-CRYPTO", "by_stream"))}
+    if (live / "daily_alerts.json").exists():
+        out["daily"] = json.loads((live / "daily_alerts.json").read_text(encoding="utf-8"))
+    if (live / "daily_track.csv").exists():
+        out["daily_track"] = records(pd.read_csv(live / "daily_track.csv"))
+    text = json.dumps(out)
+    assert '"price"' not in text and '"size"' not in text, "live.json must not carry trade prices or sizes"
+    write("live.json", out, ["HMD-L1-LIVE-CRYPTO", "HMD-X3-ALERTS-DAILY"])
+
+
 def copy_results():
     """Mirror results/ (JSON + CSV) into web/data/results for download; only changed files are rewritten."""
     src, dst = ROOT / "results", WEB / "results"
@@ -218,8 +288,8 @@ def copy_results():
 
 def main():
     WEB.mkdir(parents=True, exist_ok=True)
-    for f in (export_overview, export_itch, export_networks, export_daily, export_edgar, export_synthetic, export_golden,
-              copy_results):
+    for f in (export_overview, export_itch, export_itch_days, export_networks, export_daily, export_edgar,
+              export_synthetic, export_golden, export_live, copy_results):
         f()
 
 

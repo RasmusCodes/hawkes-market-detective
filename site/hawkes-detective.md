@@ -32,8 +32,8 @@ Markets are full of events that seem to arrive in bursts: trades, quote changes,
 The terminal below runs in your browser. Simulate a Hawkes process and watch its family tree form, fit it by maximum likelihood and EM on the spot, then look at what the models found in Nasdaq trades, daily semiconductor moves, SEC filings and a recorded live session. Everything on the Simulator, Estimation and Math tabs is computed live by a JavaScript port of the Python engine that is checked against Python's numbers.
 
 <div id="hmd-app" class="hmd-breakout"></div>
-<link rel="stylesheet" href="/apps/hawkes-detective/app/hmd.css?v=0a860e5025">
-<script type="module" src="/apps/hawkes-detective/app/main.js?v=0a860e5025"></script>
+<link rel="stylesheet" href="/apps/hawkes-detective/app/hmd.css?v=111529ed64">
+<script type="module" src="/apps/hawkes-detective/app/main.js?v=111529ed64"></script>
 
 ## What I found
 

@@ -186,27 +186,41 @@ pre-registered bar.
 studies, with every number frozen by the research on 2000-2012 (`results/live/daily_alert_model.json`, from
 `HMD-X3-ALERTS-DAILY`): the burst threshold (the training 97.5% quantile of |return|), the discrete-time Hawkes
 filter, the alert threshold (training 90th percentile of the probability) and the comparator (EWMA volatility with
-Student-t tails at the same training alert rate). It downloads adjusted closes from Yahoo's public chart API (cached
-under `data/live/yahoo/`, git-ignored), drops today's bar until 16:30 New York time so an unfinished session never
-enters, and writes:
+Student-t tails at the same training alert rate). It downloads adjusted closes from Yahoo's public chart API, drops
+today's bar until 16:30 New York time so an unfinished session never enters, and writes:
 
 * `results/live/daily_alerts.json` (schema `hmd-daily-alerts-1.0`): the latest probabilities and alerts;
 * `results/live/daily_track.csv`: one row per stock and as-of date; the outcome is filled in once the next
   session's return exists, and re-running on the same day changes nothing.
 
 The first run (as of 2026-12-15) raised 5 Hawkes alerts (AMD, AVGO, MU, INTC, AMAT), and the comparator raised
-alerts on the same five stocks; no outcomes exist yet. In the research, this rule's precision was barely different
-from the comparator's; the track record is there to keep checking that, not because an edge was shown.
+alerts on the same five stocks; outcomes are filled into `results/live/daily_track.csv` as the sessions pass. In the
+research, this rule's precision was barely different from the comparator's; the track record is there to keep
+checking that, not because an edge was shown.
 
-The job is not scheduled automatically. To run it every weekday after the close, for example with Windows Task
-Scheduler (the start time is the machine's local time; choose one after 16:30 New York time, since an earlier run
-forecasts from the previous close):
+**Price cache.** Downloads are cached under `data/live/yahoo/<New York date>-before-close/` or `-close/` (git-ignored,
+about 5.5 MB per run). The folder name changes at the 16:30 cut-off, so a run after the close never reuses prices
+fetched before it, not even those of a run that a sleeping machine delayed into the previous evening. After each run
+only the five newest folders are kept.
+
+**Unattended runs.** `--log FILE` appends timestamped progress to a file and records any failure with its traceback
+(exit code 1), so a run started without a console still leaves a record. To run it every weekday after the close with
+Windows Task Scheduler (local time: choose a start after 16:30 New York time; `pythonw` opens no window, and a run
+missed while the machine sleeps starts when it wakes, which the cut-off keeps correct):
 
 ```powershell
-schtasks /Create /TN "hawkes-detective daily" /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 17:00 /TR "<repo>\.venv\Scripts\hawkes-detective.exe live daily"
+$repo = "<repo>"
+Register-ScheduledTask -TaskName "hawkes-detective daily" `
+  -Action (New-ScheduledTaskAction -Execute "$repo\.venv\Scripts\pythonw.exe" -Argument "-m hawkes_detective.cli live daily --log logs\live_daily.log" -WorkingDirectory $repo) `
+  -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At "17:00") `
+  -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew)
 ```
 
-or with cron: `CRON_TZ=America/New_York` and `45 16 * * 1-5 <repo>/.venv/bin/hawkes-detective live daily`.
+or with cron: `CRON_TZ=America/New_York` and
+`45 16 * * 1-5 cd <repo> && .venv/bin/hawkes-detective live daily --log logs/live_daily.log`.
+
+The job updates `results/live/` in the working tree and does not commit, push or publish anything; the terminal's
+Live tab shows these files as of the last `scripts/export_web.py` run.
 
 ## Tests
 
@@ -227,6 +241,7 @@ or with cron: `CRON_TZ=America/New_York` and `45 16 * * 1-5 <repo>/.venv/bin/haw
 | `test_coinbase_parser_merges_fills_detects_gaps_and_duplicates`, `test_kraken_parser_snapshot_merge_and_gap` | fill merging, taker side, gap ranges, duplicates, venue errors |
 | `test_jsonl_tail_source_follows_appended_lines`, `test_iso_parse_keeps_fractions` | file tailing with a partial line and a bad line; timestamp parsing |
 | `test_daily_forecast_uses_the_frozen_filter_exactly`, `test_daily_job_ignores_an_unfinished_session` | the daily filter equals its closed form; track record idempotent; unfinished session dropped |
+| `test_daily_price_cache_never_reused_across_the_close`, `test_daily_logged_run_records_progress_and_failures` | cache folders change at the 16:30 cut-off and old ones are pruned; `--log` records progress, failures and the exit code |
 | `test_cli_synthetic_session`, `test_api_live_endpoints_from_saved_snapshot` | command line and HTTP endpoints; no price in the trace |
 
 ## Limitations

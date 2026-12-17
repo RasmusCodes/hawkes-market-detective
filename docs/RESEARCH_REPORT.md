@@ -217,7 +217,7 @@ EWMA-t comparator. No outcome exists yet, so there is no live result to report.
   2019-12-30 file, reading the raw and the compressed file gives identical arrays (268,744,780 messages).
 * Live engine: the streaming intensity, compensator and log-likelihood equal the batch code to a relative 1e-11,
   block scores equal the batch block likelihoods, and the exact event-by-event simulator passes time-rescaling tests
-  under the true parameters (`tests/test_live.py`, 22 tests).
+  under the true parameters (`tests/test_live.py`, 24 tests).
 
 ## Corrections and deviations from the pre-registration
 

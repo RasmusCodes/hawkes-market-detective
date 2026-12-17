@@ -51,7 +51,7 @@ hawkes-detective live run --coinbase BTC-USD,ETH-USD --kraken BTC/USD [--jsonl F
 hawkes-detective live replay --day 20191230 --symbols NVDA,AMD,SMH,QQQ [--venue bx] [--kind mid] [--speed 0]
 hawkes-detective live synthetic --mu 0.5 --alpha 0.6 --beta 2 [--T 3600] [--speed 0]
 hawkes-detective live status [--db data/live/live.sqlite]
-hawkes-detective live daily [--start 2010-01-01]
+hawkes-detective live daily [--start 2010-01-01] [--log logs/live_daily.log]
 ```
 
 Options shared by `live run`, `live replay` and `live synthetic`: `--db`, `--snapshot`, `--serve`, `--host`,

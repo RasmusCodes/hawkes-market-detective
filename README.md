@@ -45,7 +45,7 @@ files again, not because bankruptcies spread across firms or sectors.
 | Time rescaling, KS, Ljung-Box, Newey-West, boundary LR, Holm | `diagnostics.py`, `inference.py` | `scipy`, `statsmodels` |
 | Forecasts, next-event probabilities, alerts | `forecast.py`, `metrics.py` | Monte Carlo, `scikit-learn` |
 | Nasdaq ITCH 5.0 extractor (raw or gzip stream, order book per symbol) | `data/itch.py`, `scripts/extract_itch*.py` | 17 tests on hand-built binary files and a naive book; raw and gzip reads of a real day identical |
-| Live layer: O(K) streaming intensity, rolling refits, prequential scoring, alerts, exchange feeds, SQLite store | `src/hawkes_detective/live/` ([docs/LIVE.md](docs/LIVE.md)) | 22 tests: equal to the batch engine, offline fixture feeds, deterministic replays |
+| Live layer: O(K) streaming intensity, rolling refits, prequential scoring, alerts, exchange feeds, SQLite store | `src/hawkes_detective/live/` ([docs/LIVE.md](docs/LIVE.md)) | 24 tests: equal to the batch engine, offline fixture feeds, deterministic replays, the daily job |
 | Pre-registered studies | `src/hawkes_detective/research/`, `scripts/run_research.py` | 34 experiment records in `results/` |
 | Research terminal (vanilla ES modules, Plotly, KaTeX; no build step) | `web/` | JS engine vs Python golden values (14 checks) |
 | HTTP API and CLI | `api.py`, `cli.py` | API/CLI tests |

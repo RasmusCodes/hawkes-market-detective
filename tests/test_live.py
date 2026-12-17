@@ -345,6 +345,7 @@ def test_daily_forecast_uses_the_frozen_filter_exactly(tmp_path):
     assert first["as_of"] == s1["as_of"] and first["next_session"] == s2["as_of"]
     assert first["burst_next"] == float(B[-1])
     assert s2["track_record"]["rows_with_outcome"] == 1
+    assert b"\r\n" not in (tmp_path / "daily_alerts.json").read_bytes()   # LF on every platform, like the repo copy
 
 
 def test_daily_job_ignores_an_unfinished_session():
@@ -354,6 +355,47 @@ def test_daily_job_ignores_an_unfinished_session():
     after = completed_sessions(df, pd.Timestamp("2026-12-15 21:31", tz="UTC"))        # 16:31 in New York
     weekend = completed_sessions(df, pd.Timestamp("2026-12-19 15:00", tz="UTC"))      # Saturday
     assert list(during.adjclose) == [1.0, 2.0] and len(after) == 3 and len(weekend) == 3
+
+
+def test_daily_price_cache_never_reused_across_the_close(tmp_path):
+    from hawkes_detective.live.daily import cache_key, prune_cache
+    before = cache_key(pd.Timestamp("2026-12-16 21:29", tz="UTC"))     # 16:29 in New York, session still open
+    after = cache_key(pd.Timestamp("2026-12-16 22:00", tz="UTC"))      # 17:00, the scheduled run
+    late = cache_key(pd.Timestamp("2026-12-17 01:00", tz="UTC"))       # 20:00 on the 16th, a delayed run
+    next_day = cache_key(pd.Timestamp("2026-12-17 22:00", tz="UTC"))   # 17:00 on the 17th
+    summer = cache_key(pd.Timestamp("2026-07-15 20:45", tz="UTC"))     # 16:45 EDT
+    assert (before, after, late, next_day) == ("20261216-before-close", "20261216-close", "20261216-close",
+                                               "20261217-close")
+    assert summer == "20260715-close"
+    names = ["20261216", "20261216-before-close", "20261216-close", "20261217-before-close", "20261217-close",
+             "20261218-close", "20261221-close"]                         # chronological; the first is the old format
+    assert sorted(names) == names
+    for name in names:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "NVDA.json").write_text("{}", encoding="utf-8")
+    assert prune_cache(tmp_path, keep=5) == names[:2]
+    assert sorted(p.name for p in tmp_path.iterdir()) == names[2:]
+    assert prune_cache(tmp_path / "missing") == []
+
+
+def test_daily_logged_run_records_progress_and_failures(tmp_path, monkeypatch):
+    import hawkes_detective.live.daily as D
+    from hawkes_detective.cli import main
+    log = tmp_path / "logs" / "daily.log"
+    monkeypatch.setattr(D, "run_daily", lambda log, **kw: log(f"[daily] ok from {kw['start']}"))
+    assert D.run_logged(log, start="2010-01-01") == 0
+
+    def boom(log, **kw):
+        log("[daily] fetching")
+        raise RuntimeError("chart API unreachable")
+    monkeypatch.setattr(D, "run_daily", boom)
+    with pytest.raises(SystemExit) as exc:
+        main(["live", "daily", "--log", str(log)])
+    assert exc.value.code == 1
+    text = log.read_text(encoding="utf-8")
+    assert "[daily] ok from 2010-01-01" in text and "[daily] fetching" in text
+    assert "[daily] FAILED" in text and "RuntimeError: chart API unreachable" in text
+    assert "\r\n" not in log.read_bytes().decode("utf-8")
 
 
 def test_cli_synthetic_session(tmp_path):

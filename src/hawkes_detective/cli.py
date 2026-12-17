@@ -7,7 +7,7 @@
     hawkes-detective live run [--coinbase BTC-USD,ETH-USD] [--kraken BTC/USD] [--jsonl FILE] [--duration 3600] [--serve]
     hawkes-detective live replay --day 20191230 --symbols NVDA,AMD [--speed 0]
     hawkes-detective live synthetic --mu 0.5 --alpha 0.6 --beta 2 [--T 3600] [--speed 0]
-    hawkes-detective live daily
+    hawkes-detective live daily [--log logs/live_daily.log]
     hawkes-detective live status
 """
 from __future__ import annotations
@@ -78,8 +78,10 @@ def _live(a):
     from .live.service import LiveService
 
     if a.live_cmd == "daily":
-        from .live.daily import run_daily
-        run_daily(start=a.start)
+        from .live.daily import run_logged
+        code = run_logged(a.log, start=a.start)
+        if code:
+            raise SystemExit(code)
         return
     if a.live_cmd == "status":
         from .live.store import LiveStore
@@ -161,6 +163,7 @@ def main(argv=None):
     _live_args(ls, "data/live/synthetic.sqlite", "data/live/snapshot_synthetic.json")
     ld = lsub.add_parser("daily", help="end-of-day burst alerts from fresh Yahoo prices (frozen research model)")
     ld.add_argument("--start", default="2010-01-01")
+    ld.add_argument("--log", default=None, help="append timestamped progress and any error to this file")
     lst = lsub.add_parser("status", help="sessions and row counts in a live store")
     lst.add_argument("--db", default="data/live/live.sqlite")
     a = ap.parse_args(argv)

@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, timezone
+import shutil
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,8 @@ from ..discrete import geometric_features
 ROOT = Path(__file__).resolve().parents[3]
 MODEL_PATH = ROOT / "results" / "live" / "daily_alert_model.json"
 OUT_DIR = ROOT / "results" / "live"
+CACHE_ROOT = ROOT / "data" / "live" / "yahoo"
+CACHE_KEEP = 5                     # price caches kept (about 5.5 MB each); older ones are deleted after a run
 TRACK_COLUMNS = ["as_of", "next_session", "stock", "p_hawkes", "alert_hawkes", "p_ewma_t", "alert_ewma_t",
                  "burst_next", "abs_return_next_over_q", "run_utc"]
 
@@ -78,6 +81,29 @@ def completed_sessions(df: pd.DataFrame, now_utc: pd.Timestamp | None = None) ->
     return df[[pd.Timestamp(d).date() < today for d in df.index]]
 
 
+def cache_key(now_utc: pd.Timestamp | None = None) -> str:
+    """Name of the price-cache folder: the New York date and whether its session had closed (16:30 ET) at fetch time.
+
+    A run after the close must never reuse prices fetched before it, including those of a run that a sleeping
+    machine delayed into the previous evening, so the key changes at the same 16:30 cut-off that
+    completed_sessions() applies. Names sort chronologically ("-before-close" < "-close").
+    """
+    now = (now_utc if now_utc is not None else pd.Timestamp.now(tz="UTC")).tz_convert("America/New_York")
+    phase = "close" if now.hour * 60 + now.minute >= 16 * 60 + 30 else "before-close"
+    return f"{now.strftime('%Y%m%d')}-{phase}"
+
+
+def prune_cache(root: Path, keep: int = CACHE_KEEP) -> list[str]:
+    """Delete all but the ``keep`` newest cache folders under ``root``; returns the names removed."""
+    if not root.is_dir():
+        return []
+    dirs = sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name)
+    gone = dirs[:-keep] if keep > 0 else dirs
+    for p in gone:
+        shutil.rmtree(p)
+    return [p.name for p in gone]
+
+
 def fetch_returns(tickers: list[str], start: str, cache_dir: Path, log=print) -> pd.DataFrame:
     from ..data.sources import fetch_yahoo_daily
     end = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=2)).strftime("%Y-%m-%d")
@@ -98,9 +124,12 @@ def run_daily(model_path: str | Path | None = None, out_dir: str | Path | None =
     run_utc = utc_now()
     stocks = model["stocks"]
     if returns is None:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
-        cache = Path(cache_dir) if cache_dir else ROOT / "data" / "live" / "yahoo" / stamp
+        cache = Path(cache_dir) if cache_dir else CACHE_ROOT / cache_key()
         returns = fetch_returns(list(stocks), start, cache, log)
+        if cache_dir is None:
+            gone = prune_cache(CACHE_ROOT)
+            if gone:
+                log(f"[daily] removed old price caches: {', '.join(gone)}")
         source = "Yahoo Finance public chart API, adjusted close (fetched " + run_utc + ")"
     else:
         source = "returns supplied by the caller"
@@ -158,7 +187,32 @@ def run_daily(model_path: str | Path | None = None, out_dir: str | Path | None =
                                 "ewma_alerts_scored": int(done.alert_ewma_t.astype(bool).sum()),
                                 "ewma_alert_hits": int((done.alert_ewma_t.astype(bool) & (done.burst_next > 0)).sum()),
                                 "bursts": int((done.burst_next > 0).sum())}}
-    (out / "daily_alerts.json").write_text(json.dumps(summary, indent=1, default=str) + "\n", encoding="utf-8")
+    (out / "daily_alerts.json").write_text(json.dumps(summary, indent=1, default=str) + "\n", encoding="utf-8",
+                                           newline="\n")
     log(f"[daily] as of {summary['as_of']}: {summary['n_alerts_hawkes']} Hawkes alerts, "
         f"{summary['n_alerts_ewma_t']} EWMA-t alerts; track record {len(track)} rows ({len(done)} with outcomes)")
     return summary
+
+
+def run_logged(log_path: str | Path | None = None, **kw) -> int:
+    """run_daily for unattended runs: timestamped lines go to stdout and, if given, are appended to ``log_path``.
+
+    A failure is logged with its traceback instead of raised, and the return value is the exit code (0 or 1), so a
+    scheduler that starts the job without a console (pythonw) still leaves a record of what happened.
+    """
+    path = Path(log_path) if log_path else None
+
+    def log(msg: str) -> None:
+        line = f"{utc_now()} {msg}"
+        print(line)                                        # a no-op under pythonw, where stdout is None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(line + "\n")
+
+    try:
+        run_daily(log=log, **kw)
+        return 0
+    except Exception:                                      # noqa: BLE001 - logged, then reported by the exit code
+        log("[daily] FAILED\n" + traceback.format_exc().rstrip())
+        return 1

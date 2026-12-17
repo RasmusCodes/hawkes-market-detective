@@ -53,7 +53,7 @@ def session_digest(con, session: str) -> str:
 
 def register_session(con, db: str, session: str, sources: list, started: str, ended: str, rows: int) -> str:
     """Manifest entry for the session; rewritten only when its content changes, so re-runs are byte-identical."""
-    name = f"live_session_{session}"
+    name = f"crypto_session_{session}"
     man = ROOT / "data" / "manifest.json"
     digest = session_digest(con, session)
     old = json.loads(man.read_text(encoding="utf-8")).get("datasets", {}).get(name) if man.exists() else None

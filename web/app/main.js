@@ -1,12 +1,12 @@
 // @ts-check
 /** Hawkes Market Detective research terminal: bootstrap, tabs, data loading, theme following. */
-import { h } from "./ui.js?v=111529ed64";
-import * as L from "./tabs_lab.js?v=111529ed64";
-import * as R from "./tabs_data.js?v=111529ed64";
-import * as V from "./tabs_live.js?v=111529ed64";
+import { h } from "./ui.js?v=35cc1ba566";
+import * as L from "./tabs_lab.js?v=35cc1ba566";
+import * as R from "./tabs_data.js?v=35cc1ba566";
+import * as V from "./tabs_live.js?v=35cc1ba566";
 
 const DATA = new URL("../data/", import.meta.url);
-const VERSION = "111529ed64";
+const VERSION = "35cc1ba566";
 const TABS = [
   { id: "overview", label: "Overview", needs: ["overview"], render: L.overview },
   { id: "simulate", label: "Simulator", needs: [], render: L.simulator },

@@ -1,8 +1,8 @@
 // @ts-check
 /** Market data, Network, Research, Alerts & trading and Downloads tabs (derived results of the Python studies). */
-import * as E from "./engine.js?v=111529ed64";
-import { network, plot, plotDiv, theme } from "./charts.js?v=111529ed64";
-import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=111529ed64";
+import * as E from "./engine.js?v=35cc1ba566";
+import { network, plot, plotDiv, theme } from "./charts.js?v=35cc1ba566";
+import { badge, dataUrl, fmt, h, int, kpi, panel, pct, segmented, select, slider, table } from "./ui.js?v=35cc1ba566";
 
 const hhmm = (s) => { const m = 570 + s / 60; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`; };
 
@@ -351,7 +351,7 @@ export function alerts(root, D) {
   })();
   async function demo() {
     const t = theme(root.closest(".hmd"));
-    const { state } = await import("./tabs_lab.js?v=111529ed64");
+    const { state } = await import("./tabs_lab.js?v=35cc1ba566");
     let S = state.sim;
     if (!S || S.params.family !== "exponential") {
       const p = state.params;
@@ -388,7 +388,7 @@ export function downloads(root, D) {
     panel(12, "Machine-readable outputs",
       h("p", "Every experiment record carries its protocol, data provenance (dataset hashes and licence classes), model version, git commit and timestamps. Schemas: ",
         h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/docs/SCHEMAS.md", target: "_blank", rel: "noopener" }, "docs/SCHEMAS.md"), "."),
-      h("p", h("a", { href: dataUrl("results/index.json"), download: "" }, "index.json"), " · ", h("a", { href: dataUrl("results/rts_experiments.json"), download: "" }, "rts_experiments.json"),
+      h("p", h("a", { href: dataUrl("results/index.json"), download: "" }, "index.json"), " · ", h("a", { href: dataUrl("results/terminal_experiments.json"), download: "" }, "terminal_experiments.json"),
         " · ", h("a", { href: "https://github.com/RasmusCodes/hawkes-market-detective/blob/main/project.json", target: "_blank", rel: "noopener" }, "project.json")),
       h("p", "Live outputs: ", h("a", { href: dataUrl("results/live/session_snapshot.json"), download: "" }, "session_snapshot.json"),
         " (the recorded session, aggregates only) · ", h("a", { href: dataUrl("results/live/daily_alerts.json"), download: "" }, "daily_alerts.json"),

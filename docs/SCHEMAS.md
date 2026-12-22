@@ -38,10 +38,10 @@ not over the store file, so it changes only if the session's data change.
 One entry per experiment: id, title, question, kind, oos flag, verdict, metrics, path. Rewritten only when an entry
 changes.
 
-## `results/rts_experiments.json`
+## `results/terminal_experiments.json`
 
-The same experiments in the format of the RTS quant terminal SDK, so the terminal reads the out-of-sample and cost
-status as stated rather than inferring it. `rts.yaml` at the repository root is the terminal's project manifest; it
+The same experiments in the format of the quant terminal SDK, so the terminal reads the out-of-sample and cost
+status as stated rather than inferring it. `quant-terminal.yaml` at the repository root is the terminal's project manifest; it
 sets `experiments: "sdk_only"`, so the terminal uses these entries instead of guessing experiments from the prose of
 the documents. `project.json` is the richer machine-readable description (entry points, outputs, datasets with
 licence classes, research questions).
@@ -56,7 +56,7 @@ licence classes, research questions).
 | `period`, `hypothesis`, `verdict`, `dataset`, `logged` | sample period, question id, verdict, dataset part of the id, record creation time |
 
 Headline aliases (`t_stat`, `p_value`, `auc`, `hit_rate` in percent) are added only where an experiment has one
-headline test (`export.RTS_HEADLINE`). For experiments judged series by series the alias is the weakest series: the
+headline test (`export.TERMINAL_HEADLINE`). For experiments judged series by series the alias is the weakest series: the
 largest Holm-adjusted p-value and the smallest t-statistic (on the six new days for the addendum records).
 Experiments judged by counts or shares carry no alias.
 

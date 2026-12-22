@@ -37,9 +37,9 @@ def test_index_matches_records():
     idx = json.loads((RES / "index.json").read_text(encoding="utf-8"))
     ids = {e["experiment_id"] for e in idx["experiments"]}
     assert ids == {p.parent.name for p in _records()}
-    rts = json.loads((RES / "rts_experiments.json").read_text(encoding="utf-8"))
-    assert len(rts) == len(ids)
-    for e in rts:
+    qt = json.loads((RES / "terminal_experiments.json").read_text(encoding="utf-8"))
+    assert len(qt) == len(ids)
+    for e in qt:
         assert isinstance(e["oos"], bool) and e["verdict"]
 
 

@@ -1,7 +1,7 @@
 // @ts-check
 /** Live tab: a recorded live session (static site) or the running session (local API), plus end-of-day alerts. */
-import { plot, plotDiv, theme } from "./charts.js?v=111529ed64";
-import { badge, fmt, h, int, kpi, panel, pct, segmented, table } from "./ui.js?v=111529ed64";
+import { plot, plotDiv, theme } from "./charts.js?v=35cc1ba566";
+import { badge, fmt, h, int, kpi, panel, pct, segmented, table } from "./ui.js?v=35cc1ba566";
 
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const hms = (t) => new Date(t * 1000).toISOString().slice(11, 19);

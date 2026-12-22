@@ -1,5 +1,5 @@
 {
-  "schema": "rasmus-quant-project-1.0",
+  "schema": "rasmuscodes-project-1.0",
   "id": "hawkes-market-detective",
   "title": "Hawkes Market Detective",
   "summary": "Point-process statistics for financial events, implemented from scratch: Poisson and Hawkes models, maximum likelihood, simulation, goodness-of-fit diagnostics, contagion networks and pre-registered out-of-sample tests on seven days of Nasdaq ITCH trades, CRSP daily large moves and SEC EDGAR news and credit events, plus a live streaming monitor with rolling refits and intensity alerts.",
@@ -24,7 +24,7 @@
     "experiment_index": "results/index.json",
     "experiment_record": "results/experiments/<EXPERIMENT_ID>/result.json",
     "experiment_tables": "results/experiments/<EXPERIMENT_ID>/*.csv",
-    "rts_terminal_mirror": "results/rts_experiments.json",
+    "terminal_mirror": "results/terminal_experiments.json",
     "live_snapshot": "results/live/session_snapshot.json (schema hmd-live-1.0, aggregates only)",
     "daily_alerts": "results/live/daily_alerts.json (schema hmd-daily-alerts-1.0) and results/live/daily_track.csv",
     "daily_alert_model": "results/live/daily_alert_model.json (frozen model, no market data)",

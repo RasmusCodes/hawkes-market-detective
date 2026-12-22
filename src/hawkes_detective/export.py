@@ -7,7 +7,7 @@ Every experiment writes results/experiments/<EXPERIMENT_ID>/result.json with
     used: name, sha256, source, licence, rows), parameters, metrics (flat numbers), verdict, notes, tables (file
     names of the CSV tables written next to it)
 
-and updates results/index.json. results/rts_experiments.json mirrors the index in the format of the RTS quant
+and updates results/index.json. results/terminal_experiments.json mirrors the index in the format of the quant
 terminal SDK (explicit out-of-sample / cost / period / verdict fields). JSON Schemas live in schemas/.
 """
 from __future__ import annotations
@@ -132,15 +132,15 @@ def _update_index(rec: dict) -> None:
         idx["experiments"] = exps
         idx["updated_utc"] = utc_now()
         _write_text(idx_path, json.dumps(_clean(idx), indent=1))
-    write_rts_mirror(exps)
+    write_terminal_mirror(exps)
 
 
-# Headline statistics under the names the RTS quant terminal reads (t_stat, p_value, auc; hit_rate in percent). Only
+# Headline statistics under the names the quant terminal reads (t_stat, p_value, auc; hit_rate in percent). Only
 # where an experiment has a genuine single headline test. Entries are (alias, metric key[, scale]) from the record's
 # metrics, or (alias, "table", csv name, column, "min" | "max", rows) from one of its tables, where rows "new" keeps
 # the six addendum days. For experiments judged series by series, the headline is the weakest series: the largest
 # Holm-adjusted p-value and the smallest t-statistic. Experiments judged by counts or shares carry no alias.
-RTS_HEADLINE = {
+TERMINAL_HEADLINE = {
     "HMD-L1-LIVE-CRYPTO": [("t_stat", "nw_t_min")],
     "HMD-M1-ITCH-MID": [("p_value", "table", "by_day_symbol", "H1_vs_P1_p_holm", "max", "new"),
                         ("t_stat", "table", "by_day_symbol", "H1_vs_P1_t", "min", "new")],
@@ -168,14 +168,14 @@ RTS_HEADLINE = {
     "HMD-X4-CREDIT": [("t_stat", "t_H1_vs_P1_first")],
     "HMD-X4-NEWS": [("t_stat", "earnings_t_H1s_vs_P1s")],
 }
-RTS_KIND = {"synthetic": "synthetic_demo", "historical": "statistical_study", "out_of_sample": "statistical_study",
+TERMINAL_KIND = {"synthetic": "synthetic_demo", "historical": "statistical_study", "out_of_sample": "statistical_study",
             "backtest": "historical_backtest", "live": "live"}
 ORIGINAL_ITCH_DAY = 20191230
 
 
 def _headline(e: dict) -> dict:
     out = {}
-    for spec in RTS_HEADLINE.get(e["experiment_id"], []):
+    for spec in TERMINAL_HEADLINE.get(e["experiment_id"], []):
         alias = spec[0]
         if len(spec) >= 2 and spec[1] == "table":
             _, _, name, col, how, rows = spec
@@ -195,23 +195,23 @@ def _headline(e: dict) -> dict:
     return out
 
 
-def write_rts_mirror(exps: list[dict]) -> None:
-    """results/rts_experiments.json in the format of the RTS quant terminal SDK (rts_sdk.log_experiment).
+def write_terminal_mirror(exps: list[dict]) -> None:
+    """results/terminal_experiments.json in the format of the quant terminal SDK (terminal_sdk.log_experiment).
 
     The terminal reads `metrics` with its own vocabulary, so each entry carries the headline aliases above next to
     the record's own numeric metrics, and the terminal's result kinds (statistical_study, historical_backtest, live,
     synthetic_demo). Written only when its content changes."""
-    rts = []
+    qt = []
     for e in exps:
         m = {k: v for k, v in (e.get("metrics") or {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
         m = _headline(e) | m
-        rts.append({"name": f"{e['experiment_id']}: {e['title']}", "metrics": m, "oos": e["oos"],
+        qt.append({"name": f"{e['experiment_id']}: {e['title']}", "metrics": m, "oos": e["oos"],
                     "costs": "stated" if e["costs"] not in ("not applicable", "", None) else "not applicable",
-                    "costs_detail": e["costs"], "result_kind": RTS_KIND.get(e["result_kind"], e["result_kind"]),
+                    "costs_detail": e["costs"], "result_kind": TERMINAL_KIND.get(e["result_kind"], e["result_kind"]),
                     "period": e.get("period", ""), "hypothesis": e["question"], "verdict": e["verdict"],
                     "dataset": e["experiment_id"].split("-")[1] if "-" in e["experiment_id"] else "",
                     "logged": e["created_utc"]})
-    text = json.dumps(_clean(rts), indent=1)
-    path = RESULTS / "rts_experiments.json"
+    text = json.dumps(_clean(qt), indent=1)
+    path = RESULTS / "terminal_experiments.json"
     if not path.exists() or path.read_text(encoding="utf-8").replace("\r\n", "\n") != text:
         _write_text(path, text)

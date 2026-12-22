@@ -102,9 +102,9 @@ cannot be regenerated without the local store.
 
 Every experiment writes `results/experiments/<ID>/result.json` (schema `hmd-result-1.0`: protocol, metrics,
 verdict, data provenance with SHA-256 and licence class, model version, git commit, timestamps) plus CSV tables;
-`results/index.json` lists them. `rts.yaml` and `results/rts_experiments.json` follow the RTS quant terminal SDK;
+`results/index.json` lists them. `quant-terminal.yaml` and `results/terminal_experiments.json` follow the quant terminal SDK;
 `project.json` describes entry points, outputs, datasets and research questions. See [docs/SCHEMAS.md](docs/SCHEMAS.md).
-The project runs on its own; no central platform is required.
+The project runs on its own.
 
 ## Not in this repository
 

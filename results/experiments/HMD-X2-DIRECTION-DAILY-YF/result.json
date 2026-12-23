@@ -1,0 +1,44 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X2-DIRECTION-DAILY-YF",
+ "title": "Do up/down large moves predict tomorrow's direction? (Yahoo-only mode)",
+ "question": "X2",
+ "result_kind": "backtest",
+ "oos": true,
+ "costs": "5 bps per side",
+ "period": "2013-2026",
+ "created_utc": "2026-12-22T13:35:30+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "data_source": "yahoo (HMD_DAILY_SOURCE=yahoo)",
+  "model": "2-type discrete Hawkes (up, down) per stock, trained 2000-2012",
+  "signal": "total intensity > 2x training mean; position = sign(lambda_up - lambda_down)",
+  "costs_bps_per_side": 5.0
+ },
+ "metrics": {
+  "test_signal_days_total": 234,
+  "test_pooled_mean_net_bps": -23.989445171836778,
+  "test_pooled_t": -1.1034451680881425,
+  "test_median_hit_rate": 0.2857142857142857,
+  "fresh_median_hit_rate": 0.5555555555555556
+ },
+ "verdict": "Signed large moves do not forecast the next day's direction usefully: pooled net return -24.0 bps per signal day (t = -1.10) in 2013-2024 after 5 bps per side.",
+ "notes": "Yahoo-only mode (HMD_DAILY_SOURCE=yahoo): the functional alternative for users without WRDS/CRSP access. Adjusted closes of today's listed tickers from 2000, so the sector index SEMI is the 12 named stocks (no delisted firms: survivorship bias) and MKT is the SPY ETF. The records without the -YF suffix, on CRSP, are the pre-registered results.",
+ "tables": [
+  "by_stock.csv"
+ ]
+}

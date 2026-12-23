@@ -1,11 +1,14 @@
-"""Stamp every module import, stylesheet and data URL of the web terminal with a content hash (?v=<hash>).
+"""Stamp the web terminal's bundle and stylesheet URLs with a content hash (?v=<hash>).
 
-Browsers cache ES modules aggressively and relative imports do not inherit the page's query string, so without
-this a returning visitor can run a mix of old and new modules. Run after any change under web/app or web/data.
+web/index.html (and the project page, via scripts/sync_website.py) loads app/hmd.js and app/hmd.css with
+?v=<stamp>. The bundle passes its own query string on to every data file it fetches, so one stamp covers the
+code, the styles and the data: browsers cache aggressively, and without it a returning visitor could run new code
+on old data (or the reverse). scripts/build_web.py runs this after every build; run it after any change under
+web/data as well.
 
-Idempotent: the content hash ignores every stamp already in the files (the ?v= values and main.js's VERSION
-constant), and scripts/web_stamp.json records which stamp belongs to which content. Running the script on
-unchanged content leaves every file untouched, so a rebuild never produces a site "update" that changes nothing.
+Idempotent: the content hash ignores every stamp already in the files, and scripts/web_stamp.json records which
+stamp belongs to which content. Running the script on unchanged content leaves every file untouched, so a rebuild
+never produces a site "update" that changes nothing.
 """
 from __future__ import annotations
 
@@ -18,17 +21,20 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 STATE = ROOT / "scripts" / "web_stamp.json"
 STAMP = re.compile(r"\?v=[0-9A-Za-z._-]+")
-VERSION_CONST = re.compile(r'(const VERSION = ")[^"]*(";)')
-STAMP_IN_FILES = re.compile(r'(?:\.js|\.css)\?v=([0-9A-Za-z._-]+)|const VERSION = "([^"]*)"')
+STAMP_IN_FILES = re.compile(r"(?:\.js|\.css)\?v=([0-9A-Za-z._-]+)")
+PAGE_ASSET = re.compile(r"(app/(?:hmd\.js|hmd\.css))(\?v=[0-9A-Za-z._-]+)?")
 
 
 def _files(web: Path) -> list[Path]:
+    """Everything the page loads from web/: the bundle and stylesheet, vendored React, the data, the page. Only
+    these: a stray file elsewhere in web/app (say, a leftover from before the React port) does not change the stamp."""
     app = web / "app"
-    return sorted(app.glob("*.js")) + sorted(app.glob("*.css")) + sorted((web / "data").glob("*.json")) + [web / "index.html"]
+    return ([p for p in (app / "hmd.js", app / "hmd.css") if p.exists()] + sorted((web / "vendor").glob("*.js"))
+            + sorted((web / "data").glob("*.json")) + [web / "index.html"])
 
 
 def _normalized(text: str) -> str:
-    return VERSION_CONST.sub(r"\g<1>\g<2>", STAMP.sub("", text))
+    return STAMP.sub("", text)
 
 
 def content_hash(web: Path = WEB) -> str:
@@ -40,22 +46,21 @@ def content_hash(web: Path = WEB) -> str:
     return h.hexdigest()
 
 
+def _stamped(web: Path) -> list[Path]:
+    """Where stamps are checked: the page, and the bundle (which must have none: it passes the page's stamp on)."""
+    return [p for p in (web / "app" / "hmd.js", web / "index.html") if p.exists()]
+
+
 def stamps_in_files(web: Path = WEB) -> set[str]:
     found = set()
-    for p in list((web / "app").glob("*.js")) + [web / "index.html"]:
-        for a, b in STAMP_IN_FILES.findall(p.read_text(encoding="utf-8")):
-            found.add(a or b)
+    for p in _stamped(web):
+        found.update(STAMP_IN_FILES.findall(p.read_text(encoding="utf-8")))
     return found
 
 
 def stamp(text: str, v: str) -> str:
-    # static and dynamic imports of sibling modules
-    text = re.sub(r'((?:from|import)\s*\(?\s*")(\./[\w-]+\.js)(\?v=[0-9A-Za-z._-]+)?(")', rf"\g<1>\g<2>?v={v}\g<4>", text)
-    # page-level assets
-    text = re.sub(r'(app/(?:main\.js|hmd\.css))(\?v=[0-9A-Za-z._-]+)?', rf"\g<1>?v={v}", text)
-    # data version constant in main.js
-    text = VERSION_CONST.sub(rf"\g<1>{v}\g<2>", text)
-    return text
+    """Set the stamp of the page-level assets (app/hmd.js, app/hmd.css)."""
+    return PAGE_ASSET.sub(rf"\g<1>?v={v}", text)
 
 
 def main(web: Path = WEB, state: Path = STATE) -> str:
@@ -65,11 +70,11 @@ def main(web: Path = WEB, state: Path = STATE) -> str:
         print("web version", st["stamp"], "(unchanged)")
         return st["stamp"]
     v = full[:10]
-    for p in list((web / "app").glob("*.js")) + [web / "index.html"]:
-        old = p.read_text(encoding="utf-8")
-        new = stamp(old, v)
-        if new != old:
-            p.write_text(new, encoding="utf-8", newline="\n")
+    page = web / "index.html"
+    old = page.read_text(encoding="utf-8")
+    new = stamp(old, v)
+    if new != old:
+        page.write_text(new, encoding="utf-8", newline="\n")
     state.write_text(json.dumps({"stamp": v, "content_sha256": full}, indent=1) + "\n", encoding="utf-8", newline="\n")
     print("web version", v)
     return v

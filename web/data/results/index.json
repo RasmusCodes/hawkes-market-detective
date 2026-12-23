@@ -261,8 +261,8 @@
    "result_kind": "out_of_sample",
    "oos": true,
    "verdict": "Daily large moves (|r| > 2.5 sigma): self-exciting model beats the same-baseline Poisson model out of sample (2013-2024) for 0/14 series after Holm; against a constant-rate Poisson model for 0/14.",
-   "created_utc": "2026-12-06T03:21:31+00:00",
-   "git_commit": "03acdc7",
+   "created_utc": "2026-12-22T09:40:51+00:00",
+   "git_commit": "d600828",
    "period": "2000-2026",
    "costs": "not applicable",
    "metrics": {
@@ -274,6 +274,27 @@
     "n_positive_test_gain_H1_vs_P1": 5
    },
    "path": "experiments/HMD-Q1-DAILY/result.json"
+  },
+  {
+   "experiment_id": "HMD-Q1-DAILY-YF",
+   "title": "Hawkes vs Poisson out of sample: daily large moves (Yahoo-only mode)",
+   "question": "Q1",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Daily large moves (|r| > 2.5 sigma): self-exciting model beats the same-baseline Poisson model out of sample (2013-2024) for 0/14 series after Holm; against a constant-rate Poisson model for 0/14.",
+   "created_utc": "2026-12-22T13:27:46+00:00",
+   "git_commit": "d600828",
+   "period": "2000-2026",
+   "costs": "not applicable",
+   "metrics": {
+    "n_series": 14,
+    "n_supported_H1_vs_P1": 0,
+    "n_supported_H0_vs_P0": 0,
+    "median_alpha_H0": 0.000649015972024855,
+    "median_alpha_H1": 0.0,
+    "n_positive_test_gain_H1_vs_P1": 3
+   },
+   "path": "experiments/HMD-Q1-DAILY-YF/result.json"
   },
   {
    "experiment_id": "HMD-Q1-ITCH-MID",
@@ -343,6 +364,25 @@
    "path": "experiments/HMD-Q2-DAILY/result.json"
   },
   {
+   "experiment_id": "HMD-Q2-DAILY-YF",
+   "title": "Stability of self-excitation across 5-year windows (2000-2024) (Yahoo-only mode)",
+   "question": "Q2",
+   "result_kind": "historical",
+   "oos": false,
+   "verdict": "Equal self-excitation across 5-year windows rejected at 1% for 0/14 series; the branching ratio exceeds 0.1 in every window for 0/14.",
+   "created_utc": "2026-12-22T13:28:01+00:00",
+   "git_commit": "d600828",
+   "period": "2000-2024",
+   "costs": "not applicable",
+   "metrics": {
+    "n_series": 14,
+    "n_equality_rejected_1pct": 0,
+    "n_min_alpha_above_0p1": 0,
+    "median_alpha_cv": 1.4939301650580197
+   },
+   "path": "experiments/HMD-Q2-DAILY-YF/result.json"
+  },
+  {
    "experiment_id": "HMD-Q2-ITCH",
    "title": "Stability of excitation parameters across the trading day",
    "question": "Q2",
@@ -384,6 +424,29 @@
     "supported": false
    },
    "path": "experiments/HMD-Q3-DAILY/result.json"
+  },
+  {
+   "experiment_id": "HMD-Q3-DAILY-YF",
+   "title": "Predicting volatility bursts: Hawkes vs EWMA volatility (Yahoo-only mode)",
+   "question": "Q3",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Burst-day forecasts 2013-2024: Hawkes vs EWMA-t log score t = 0.71 (Hawkes better); vs the base rate t = 6.76. Pre-registered rule (beat EWMA, p < 0.05): not supported.",
+   "created_utc": "2026-12-22T13:28:04+00:00",
+   "git_commit": "d600828",
+   "period": "2013-2026",
+   "costs": "not applicable",
+   "metrics": {
+    "test_t_hawkes_vs_ewma": 0.709931090833393,
+    "test_p_hawkes_vs_ewma": 0.23887343460847527,
+    "test_t_hawkes_vs_base": 6.7623063062902355,
+    "fresh_t_hawkes_vs_ewma": 1.1128629145712121,
+    "fresh_t_hawkes_vs_base": 2.5311260207178194,
+    "median_auc_hawkes_test": 0.675771385705944,
+    "median_auc_ewma_test": 0.7257144362453825,
+    "supported": false
+   },
+   "path": "experiments/HMD-Q3-DAILY-YF/result.json"
   },
   {
    "experiment_id": "HMD-Q3-ITCH",
@@ -435,6 +498,31 @@
    "path": "experiments/HMD-Q4-DAILY/result.json"
   },
   {
+   "experiment_id": "HMD-Q4-DAILY-YF",
+   "title": "Daily contagion network: directional or merely correlated? (Yahoo-only mode)",
+   "question": "Q4",
+   "result_kind": "historical",
+   "oos": false,
+   "verdict": "Same-day co-occurrence of large moves is 6.9x what conditional independence implies (median pair), but only 1/182 lagged links are significant after Holm, and 1/13 NVDA->peer links beat the placebo: mostly correlated, little directional excitation at daily frequency. Cross links out of sample (2013-2024): t = -3.09.",
+   "created_utc": "2026-12-22T13:35:48+00:00",
+   "git_commit": "d600828",
+   "period": "2000-2024",
+   "costs": "not applicable",
+   "metrics": {
+    "n_pairs": 182,
+    "n_significant_holm": 1,
+    "median_cooccurrence_ratio": 6.912493282617996,
+    "share_pairs_ratio_above_2": 1.0,
+    "spectral_radius": 0.1860829734603024,
+    "n_nvda_links_beating_placebo": 1,
+    "oos_test_gain_network_vs_own": -121.55972583632065,
+    "oos_test_t_network_vs_own": -3.0949390850593974,
+    "oos_fresh_gain_network_vs_own": -9.817594077160198,
+    "oos_fresh_t_network_vs_own": -0.8343633607438509
+   },
+   "path": "experiments/HMD-Q4-DAILY-YF/result.json"
+  },
+  {
    "experiment_id": "HMD-Q4-ITCH",
    "title": "Intraday contagion network of trade arrivals (semiconductors + ETFs)",
    "question": "Q4",
@@ -462,18 +550,38 @@
    "result_kind": "out_of_sample",
    "oos": true,
    "verdict": "Fresh 2025-2026 data, models trained on 2000-2012: clustering model beats same-baseline Poisson for 43% of series (pooled t = 1.42): not supported. Branching ratio re-estimated on 2013-2024 has a 95% interval above zero for 1/14.",
-   "created_utc": "2026-12-06T03:21:40+00:00",
-   "git_commit": "03acdc7",
+   "created_utc": "2026-12-22T09:40:55+00:00",
+   "git_commit": "d600828",
    "period": "2025-2026",
    "costs": "not applicable",
    "metrics": {
     "share_positive_fresh_gain": 0.42857142857142855,
-    "pooled_fresh_t": 1.420806863447415,
-    "share_positive_fresh_gain_H0_vs_P0": 0.5,
+    "pooled_fresh_t": 1.4208068726286884,
+    "share_positive_fresh_gain_H0_vs_P0": 0.42857142857142855,
     "n_test_alpha_ci_above_0": 1,
     "supported": false
    },
    "path": "experiments/HMD-Q5-DAILY/result.json"
+  },
+  {
+   "experiment_id": "HMD-Q5-DAILY-YF",
+   "title": "Does daily clustering survive in fresh 2025-2026 data? (Yahoo-only mode)",
+   "question": "Q5",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Fresh 2025-2026 data, models trained on 2000-2012: clustering model beats same-baseline Poisson for 29% of series (pooled t = 0.68): not supported. Branching ratio re-estimated on 2013-2024 has a 95% interval above zero for 2/14.",
+   "created_utc": "2026-12-22T13:35:33+00:00",
+   "git_commit": "d600828",
+   "period": "2025-2026",
+   "costs": "not applicable",
+   "metrics": {
+    "share_positive_fresh_gain": 0.2857142857142857,
+    "pooled_fresh_t": 0.6791006833926853,
+    "share_positive_fresh_gain_H0_vs_P0": 0.42857142857142855,
+    "n_test_alpha_ci_above_0": 2,
+    "supported": false
+   },
+   "path": "experiments/HMD-Q5-DAILY-YF/result.json"
   },
   {
    "experiment_id": "HMD-Q5-ITCH-BX",
@@ -494,6 +602,215 @@
     "supported": true
    },
    "path": "experiments/HMD-Q5-ITCH-BX/result.json"
+  },
+  {
+   "experiment_id": "HMD-R1-FROZEN-BASELINE",
+   "title": "Fully frozen intraday baselines: no afternoon information",
+   "question": "R1",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Forecasting the afternoon from the morning alone (no afternoon information in either model), Hawkes beats Poisson (Holm 5% per day) for 161/161 symbol-days with the 12:00-13:00 level carried forward, 138/138 with earlier days' intraday shape and 161/161 with constant baselines; the pre-registered refit protocol gives 161/161. Clustering does not depend on re-estimating the afternoon baseline.",
+   "created_utc": "2026-12-22T13:17:37+00:00",
+   "git_commit": "d600828",
+   "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+   "costs": "not applicable",
+   "metrics": {
+    "n_symbol_days": 161,
+    "n_dropped_symbol_days": 0,
+    "refit_n_supported_holm": 161,
+    "refit_n_symbol_days": 161,
+    "refit_n_positive_gain": 161,
+    "refit_median_gain_per_event": 2.5504267845886504,
+    "refit_n_new_days_80pct": 6,
+    "carry_n_supported_holm": 161,
+    "carry_n_symbol_days": 161,
+    "carry_n_positive_gain": 161,
+    "carry_median_gain_per_event": 2.6694117038781937,
+    "carry_n_new_days_80pct": 6,
+    "profile_n_supported_holm": 138,
+    "profile_n_symbol_days": 138,
+    "profile_n_positive_gain": 138,
+    "profile_median_gain_per_event": 2.609950937910199,
+    "profile_n_new_days_80pct": 5,
+    "constant_n_supported_holm": 161,
+    "constant_n_symbol_days": 161,
+    "constant_n_positive_gain": 161,
+    "constant_median_gain_per_event": 2.664996434790678,
+    "constant_n_new_days_80pct": 6,
+    "median_carry_level_ratio_P1": 0.6795580110497217
+   },
+   "path": "experiments/HMD-R1-FROZEN-BASELINE/result.json"
+  },
+  {
+   "experiment_id": "HMD-R2-PIT-UNIVERSE",
+   "title": "Point-in-time daily universe: every S&P 500 member of 2012-12-31",
+   "question": "R2",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "All 500 S&P 500 members on 2012-12-31 (114 of the 488 fitted stocks later delisted or merged): the self-exciting model beats the same-baseline Poisson model out of sample (2013-2024) for 1/488 after Holm (210 with a positive gain; pooled t = 9.03). Of these, 1 significant stock(s) and almost all of the pooled gain come from 1 stock(s) with no large move in 2012 (CINF), whose carried-forward Poisson rate is zero (diagnostic added after the first run). Without them: 0/487 after Holm, 209 positive, pooled t = 0.91. Later exits: 40/114 positive (pooled t = 1.11); survivors: 169/373 (t = 0.86). Chip stocks (Fama-French 'Chips'): 0/26 after Holm. Constant baselines (H0 vs P0): 0/488, pooled t = 0.07.",
+   "created_utc": "2026-12-22T13:26:19+00:00",
+   "git_commit": "d600828",
+   "period": "2013-2024",
+   "costs": "not applicable",
+   "metrics": {
+    "as_of": "2012-12-31",
+    "n_universe": 500,
+    "n_fitted": 488,
+    "n_too_short": 12,
+    "n_exits_fitted": 114,
+    "n_supported_holm_H1_vs_P1": 1,
+    "n_p05_unadjusted_H1_vs_P1": 33,
+    "n_positive_gain_H1_vs_P1": 210,
+    "pooled_gain_H1_vs_P1": 56305.27894249187,
+    "pooled_t_H1_vs_P1": 9.030147132732969,
+    "n_supported_holm_H0_vs_P0": 0,
+    "n_positive_gain_H0_vs_P0": 201,
+    "pooled_t_H0_vs_P0": 0.06985602609489724,
+    "n_degenerate_baseline": 1,
+    "degenerate_tickers": "CINF",
+    "n_supported_holm_degenerate": 1,
+    "nondegenerate_n": 487,
+    "nondegenerate_n_supported_holm_H1_vs_P1": 0,
+    "nondegenerate_n_positive_gain_H1_vs_P1": 209,
+    "nondegenerate_pooled_gain_H1_vs_P1": 221.26561728887725,
+    "nondegenerate_pooled_t_H1_vs_P1": 0.9099954106985246,
+    "exits_n_positive_gain_H1_vs_P1": 40,
+    "exits_n": 114,
+    "exits_pooled_t_H1_vs_P1": 1.1107200800190609,
+    "survivors_n_positive_gain_H1_vs_P1": 169,
+    "survivors_n": 373,
+    "survivors_pooled_t_H1_vs_P1": 0.859089594115045,
+    "chips_n": 26,
+    "chips_n_supported_holm_H1_vs_P1": 0,
+    "chips_n_positive_gain_H1_vs_P1": 8,
+    "named_n": 11,
+    "named_n_supported_holm_H1_vs_P1": 0,
+    "median_alpha_H0": 0.03135478474918715,
+    "median_alpha_H1": 0.02053666870277577,
+    "n_alpha_H1_on_zero_bound": 141
+   },
+   "path": "experiments/HMD-R2-PIT-UNIVERSE/result.json"
+  },
+  {
+   "experiment_id": "HMD-R3-VOLUME-DAILY",
+   "title": "Unusual daily share volume: does the burst intensity add to volume persistence?",
+   "question": "R3",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Unusual-volume days 2013-2024 (abnormal log volume above the stock's 2000-2012 90th percentile): the burst intensity alone ranks them with AUC 0.52 (median of 12), volume persistence alone 0.78, both 0.78. Adding the intensity improves the out-of-sample log score for 5/12 stocks (pooled t = -3.40).",
+   "created_utc": "2026-12-22T13:18:40+00:00",
+   "git_commit": "d600828",
+   "period": "2013-2024",
+   "costs": "not applicable",
+   "metrics": {
+    "n_stocks": 12,
+    "median_auc_intensity_only": 0.5192207620625908,
+    "median_auc_volume_model": 0.7780170484744764,
+    "median_auc_volume_plus_intensity": 0.7777343362734914,
+    "n_intensity_adds_auc": 3,
+    "n_intensity_adds_logscore": 5,
+    "pooled_t_logscore_gain": -3.402046494851356,
+    "pooled_p_logscore_gain": 0.9996655837098656
+   },
+   "path": "experiments/HMD-R3-VOLUME-DAILY/result.json"
+  },
+  {
+   "experiment_id": "HMD-R3-VOLUME-ITCH",
+   "title": "Unusual share volume in the next minute: event intensity vs volume EWMA",
+   "question": "R3",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Next-minute share volume, 13:00-16:00 on seven days (161 symbol-days): rank correlation 0.36 for the Hawkes trade-count forecast times recent trade size, 0.45 for an EWMA of share volume (median); Hawkes better on 14/161 symbol-days (sign test p = 1, symbol-days on one day are not independent). Unusual-volume minutes (above the morning's 90th percentile): AUC 0.80 vs 0.84.",
+   "created_utc": "2026-12-22T13:18:38+00:00",
+   "git_commit": "d600828",
+   "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+   "costs": "not applicable",
+   "metrics": {
+    "n_symbol_days": 161,
+    "n_dropped": 0,
+    "median_spearman_hawkes": 0.3902494959053707,
+    "median_auc_hawkes": 0.8116533207724917,
+    "median_spearman_hawkes_x_size": 0.3570853071957462,
+    "median_auc_hawkes_x_size": 0.8045400171956189,
+    "median_spearman_ewma_shares": 0.45280009693545686,
+    "median_auc_ewma_shares": 0.8436824580875051,
+    "median_spearman_ewma_count": 0.43950261658441037,
+    "median_auc_ewma_count": 0.8318194561255957,
+    "n_hawkes_x_size_beats_ewma_shares_spearman": 14,
+    "n_hawkes_x_size_beats_ewma_shares_auc": 22,
+    "n_hawkes_beats_ewma_count_spearman": 13,
+    "sign_test_p_hawkes_x_size_vs_ewma_shares": 1.0,
+    "n_days_majority_hawkes_x_size_better": 0
+   },
+   "path": "experiments/HMD-R3-VOLUME-ITCH/result.json"
+  },
+  {
+   "experiment_id": "HMD-R4-TSM-DAILY",
+   "title": "TSMC in the daily network: NVIDIA, AMD, TSMC and SMH",
+   "question": "R4",
+   "result_kind": "historical",
+   "oos": false,
+   "verdict": "Daily large moves (|r| > 2.5 sigma) of NVIDIA, AMD, TSMC and SMH, 2000-2024: 0/6 TSMC links significant after Holm, 0/6 beat a 1000-shift placebo, 0/6 directional. Cross links out of sample: 2013-2024 t = -2.36, 2025-2026 t = -0.97.",
+   "created_utc": "2026-12-22T13:21:36+00:00",
+   "git_commit": "d600828",
+   "period": "2000-2026",
+   "costs": "not applicable",
+   "metrics": {
+    "n_links": 6,
+    "n_significant_holm": 0,
+    "n_beating_placebo": 0,
+    "n_directional": 0,
+    "oos_test_gain_network_vs_own": -9.683171767927842,
+    "oos_test_t_network_vs_own": -2.3631682385992714,
+    "oos_fresh_gain_network_vs_own": -1.4714467255218722,
+    "oos_fresh_t_network_vs_own": -0.9709981000314604,
+    "spectral_radius": 0.15618471086557298,
+    "placebo_shifts": 1000
+   },
+   "path": "experiments/HMD-R4-TSM-DAILY/result.json"
+  },
+  {
+   "experiment_id": "HMD-R4-TSM-ITCH",
+   "title": "Does TSMC's trading excite NVIDIA's and AMD's (and the reverse)? Seven days",
+   "question": "R4",
+   "result_kind": "historical",
+   "oos": false,
+   "verdict": "TSMC links on seven days (1000-shift placebo; 36/36 new link-days beat it). In a network of NVDA, AMD, TSM and SMH, 1/6 TSMC links meet M4's directional rule on at least 5 of the 6 new days (TSM->AMD); with QQQ and SPY added as controls, 1/6 (TSM->AMD). No link into TSM (from NVDA, AMD or SMH) is directional in either network.",
+   "created_utc": "2026-12-22T13:29:31+00:00",
+   "git_commit": "d600828",
+   "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+   "costs": "not applicable",
+   "metrics": {
+    "n_links": 6,
+    "placebo_shifts": 1000,
+    "n_link_days_beating_placebo_new": 36,
+    "n_link_days_new": 36,
+    "4node_n_links_directional_across_days": 1,
+    "4node_links_directional_across_days": [
+     "TSM->AMD"
+    ],
+    "4node_n_link_days_significant_new": 35,
+    "4node_median_spectral_radius_new": 0.49404570375263884,
+    "4node_n_new_days_directional_NVDA->TSM": 0,
+    "4node_n_new_days_directional_TSM->NVDA": 3,
+    "4node_n_new_days_directional_AMD->TSM": 0,
+    "4node_n_new_days_directional_TSM->AMD": 5,
+    "4node_n_new_days_directional_SMH->TSM": 1,
+    "4node_n_new_days_directional_TSM->SMH": 2,
+    "6node_n_links_directional_across_days": 1,
+    "6node_links_directional_across_days": [
+     "TSM->AMD"
+    ],
+    "6node_n_link_days_significant_new": 35,
+    "6node_median_spectral_radius_new": 0.4991837568276821,
+    "6node_n_new_days_directional_NVDA->TSM": 1,
+    "6node_n_new_days_directional_TSM->NVDA": 1,
+    "6node_n_new_days_directional_AMD->TSM": 0,
+    "6node_n_new_days_directional_TSM->AMD": 5,
+    "6node_n_new_days_directional_SMH->TSM": 1,
+    "6node_n_new_days_directional_TSM->SMH": 2
+   },
+   "path": "experiments/HMD-R4-TSM-ITCH/result.json"
   },
   {
    "experiment_id": "HMD-S1-RECOVERY",
@@ -624,6 +941,26 @@
    "path": "experiments/HMD-X2-DIRECTION-DAILY/result.json"
   },
   {
+   "experiment_id": "HMD-X2-DIRECTION-DAILY-YF",
+   "title": "Do up/down large moves predict tomorrow's direction? (Yahoo-only mode)",
+   "question": "X2",
+   "result_kind": "backtest",
+   "oos": true,
+   "verdict": "Signed large moves do not forecast the next day's direction usefully: pooled net return -24.0 bps per signal day (t = -1.10) in 2013-2024 after 5 bps per side.",
+   "created_utc": "2026-12-22T13:35:30+00:00",
+   "git_commit": "d600828",
+   "period": "2013-2026",
+   "costs": "5 bps per side",
+   "metrics": {
+    "test_signal_days_total": 234,
+    "test_pooled_mean_net_bps": -23.989445171836778,
+    "test_pooled_t": -1.1034451680881425,
+    "test_median_hit_rate": 0.2857142857142857,
+    "fresh_median_hit_rate": 0.5555555555555556
+   },
+   "path": "experiments/HMD-X2-DIRECTION-DAILY-YF/result.json"
+  },
+  {
    "experiment_id": "HMD-X2-DIRECTION-DAYS",
    "title": "Direction of the next mid-price move on seven days (up/down Hawkes)",
    "question": "X2",
@@ -694,6 +1031,31 @@
     "fresh_precision_diff_z": 0.9153673139925866
    },
    "path": "experiments/HMD-X3-ALERTS-DAILY/result.json"
+  },
+  {
+   "experiment_id": "HMD-X3-ALERTS-DAILY-YF",
+   "title": "Event-intensity alert system: daily burst alerts (Yahoo-only mode)",
+   "question": "X3",
+   "result_kind": "out_of_sample",
+   "oos": true,
+   "verdict": "Alerts at the training 90th percentile, 2013-2024: Hawkes precision 12.0% vs EWMA-t 10.2% at the same training alert rate (z = 1.06); fresh 2025-26: 12.3% vs 10.1%.",
+   "created_utc": "2026-12-22T13:35:28+00:00",
+   "git_commit": "d600828",
+   "period": "2013-2026",
+   "costs": "not applicable",
+   "metrics": {
+    "test_hawkes_precision": 0.12025316455696203,
+    "test_hawkes_recall": 0.24281150159744408,
+    "test_ewma_t_precision": 0.10246433203631647,
+    "test_ewma_t_recall": 0.2523961661341853,
+    "test_precision_diff_z": 1.057520678546367,
+    "fresh_hawkes_precision": 0.12256267409470752,
+    "fresh_hawkes_recall": 0.3728813559322034,
+    "fresh_ewma_t_precision": 0.10085054678007291,
+    "fresh_ewma_t_recall": 0.3516949152542373,
+    "fresh_precision_diff_z": 1.3536534586110147
+   },
+   "path": "experiments/HMD-X3-ALERTS-DAILY-YF/result.json"
   },
   {
    "experiment_id": "HMD-X3-ALERTS-DAYS",
@@ -798,5 +1160,5 @@
    "path": "experiments/HMD-X4-NEWS/result.json"
   }
  ],
- "updated_utc": "2026-12-16T05:32:47+00:00"
+ "updated_utc": "2026-12-22T13:35:49+00:00"
 }

@@ -8,6 +8,7 @@
     python scripts/run_research.py daily-model   # freeze the daily alert model for live use (results/live/)
     python scripts/run_research.py edgar         # news, earnings and credit events
     python scripts/run_research.py synthetic     # validation studies with known answers
+    python scripts/run_research.py robustness    # R1-R4, added 2026-12-22 (not pre-registered; build_data crsp-extra)
     python scripts/run_research.py <study> ...   # individual studies, e.g. q1-trades q2 x1
 """
 from __future__ import annotations
@@ -63,6 +64,10 @@ def main():
                     "m2": Mu.run_m2, "m3": Mu.run_m3, "m4": Mu.run_m4, "m5": Mu.run_m5, "m6": Mu.run_m6,
                     "m7": Mu.run_m7, "x1-days": Mu.run_x1, "x2-days": Mu.run_x2, "x3-days": Mu.run_x3})
     groups["itch-days"] = ["m1-trades", "m1-mid", "m2", "m3", "m5", "m7", "x1-days", "x2-days", "x3-days", "m4", "m6"]
+    from hawkes_detective.research import robustness as Rb      # robustness studies (2026-12-22, not pre-registered)
+    studies.update({"r1": Rb.run_r1, "r2": Rb.run_r2, "r3-itch": Rb.run_r3_itch, "r3-daily": Rb.run_r3_daily,
+                    "r4-itch": Rb.run_r4_itch, "r4-daily": Rb.run_r4_daily})
+    groups["robustness"] = ["r1", "r2", "r3-itch", "r3-daily", "r4-itch", "r4-daily"]
     try:
         from hawkes_detective.research import daily_studies as Dd
         studies.update({"q1-daily": Dd.run_q1, "q2-daily": Dd.run_q2, "q3-daily": Dd.run_q3, "q4-daily": Dd.run_q4,

@@ -2,9 +2,10 @@
 
     python scripts/sync_website.py ../website
 
-web/ -> <site>/apps/hawkes-detective/ (without tests), site/hawkes-detective.md -> <site>/content/projects/,
+web/ -> <site>/apps/hawkes-detective/ (the built terminal only: app/hmd.js and app/hmd.css, vendored React, data
+and index.html; not the TypeScript sources, tests or build files), site/hawkes-detective.md -> <site>/content/projects/,
 docs/figures/cover.png -> <site>/content/media/hawkes-detective/cover.png. The page's ?v= stamps are set to the
-current web version so browsers fetch the new modules.
+current web version so browsers fetch the new bundle and data. Build first: python scripts/build_web.py.
 """
 from __future__ import annotations
 
@@ -18,6 +19,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from stamp_web_version import main as stamp  # noqa: E402
 
 SLUG = "hawkes-detective"
+APP_FILES = {"hmd.js", "hmd.css"}          # what the page loads from web/app
+SKIP = shutil.ignore_patterns("src", "tests", "test", "node_modules", ".vendor-cache", "package.json", "package-lock.json",
+                              "tsconfig.json", "vendor.lock.json", "__pycache__", "*.py", "*.md")
+
+
+def _ignore(folder: str, names: list[str]) -> set[str]:
+    skip = set(SKIP(folder, names))
+    if Path(folder).resolve() == (ROOT / "web" / "app").resolve():
+        skip |= {n for n in names if n not in APP_FILES}
+    return skip
 
 
 def main():
@@ -26,9 +37,9 @@ def main():
     app = site / "apps" / SLUG
     if app.exists():
         shutil.rmtree(app)
-    shutil.copytree(ROOT / "web", app, ignore=shutil.ignore_patterns("test", "__pycache__", "*.py", "*.md"))
+    shutil.copytree(ROOT / "web", app, ignore=_ignore)
     page = (ROOT / "site" / f"{SLUG}.md").read_text(encoding="utf-8")
-    page = re.sub(r"(/apps/hawkes-detective/app/(?:hmd\.css|main\.js))\?v=[0-9A-Za-z._-]+", rf"\g<1>?v={v}", page)
+    page = re.sub(r"(/apps/hawkes-detective/app/(?:hmd\.css|hmd\.js))\?v=[0-9A-Za-z._-]+", rf"\g<1>?v={v}", page)
     (ROOT / "site" / f"{SLUG}.md").write_text(page, encoding="utf-8", newline="\n")
     (site / "content" / "projects" / f"{SLUG}.md").write_text(page, encoding="utf-8", newline="\n")
     media = site / "content" / "media" / SLUG

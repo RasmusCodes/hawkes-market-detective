@@ -42,8 +42,13 @@ needed, which matters because Hawkes vs. Poisson is a non-standard testing probl
 decay $\beta$ is not identified (Davies 1987), so twice the log-likelihood ratio is not $\chi^2$. Matches
 `statsmodels` OLS with HAC standard errors exactly (`test_newey_west_matches_statsmodels`).
 
-When two models coincide (an excitation estimate on its zero bound), their block differences are rounding noise
-around zero; the test then returns $t = 0$ instead of a meaningless ratio of two tiny numbers.
+When two models coincide (an excitation estimate on its zero bound), their block differences are numerical noise
+around zero, and $t$ is a ratio of two tiny numbers that can come out at $-5$ just as easily as at $0$. Testing the
+size of the differences is not enough: the optimiser stops a few digits away from the closed-form Poisson baseline,
+which leaves differences of $10^{-10}$ to $10^{-8}$ nats per block. So the decision rests on the fitted
+excitation itself: when $\hat\alpha = 0$ the Hawkes model *is* the Poisson model, both are scored identically, and the
+comparison reports a gain of 0 and $t = 0$ (`research.daily_studies._oos`; the test's own guard catches exact
+ties below $10^{-9}$).
 
 ## Information criteria and boundary tests
 

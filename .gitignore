@@ -3,6 +3,9 @@
 /logs/
 /scratch/
 /results/cache/
+# exporter: inter-process lock and atomic-write temporaries
+/results/.index.lock*
+.*.tmp
 
 # environments
 .venv/
@@ -14,3 +17,8 @@ __pycache__/
 .pytest_cache/
 build/
 dist/
+
+# web terminal: npm only for the optional Node type check; scripts/build_web.py caches npm tarballs here
+/web/node_modules/
+/web/package-lock.json
+/web/.vendor-cache/

@@ -7,10 +7,10 @@
  "oos": true,
  "costs": "not applicable",
  "period": "2000-2026",
- "created_utc": "2026-12-06T03:21:31+00:00",
+ "created_utc": "2026-12-22T09:40:51+00:00",
  "package_version": "1.0.0",
  "model_version": "hmd-engine-1.0.0",
- "git_commit": "03acdc7",
+ "git_commit": "d600828",
  "data": [
   {
    "dataset": "crsp_daily_returns",

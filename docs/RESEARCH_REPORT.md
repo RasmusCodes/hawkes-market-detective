@@ -3,8 +3,9 @@
 Five pre-registered questions ([PREREGISTRATION.md](PREREGISTRATION.md), committed in `9cc3682` before any model
 touched real data), plus the pre-specified trading, alert and news/credit analyses. Six more trading days were
 added under [addendum 1](PREREGISTRATION_ADDENDUM_1.md), pushed in `a11ac55` before any event was extracted from
-them. One live session was recorded as an exploratory study. Every number below is read from
-`results/experiments/<ID>/result.json` and the CSV tables next to it; the experiment id is given in brackets.
+them. One live session was recorded as an exploratory study, and four robustness studies (R1-R4) were added after a
+readiness review. Every number below is read from `results/experiments/<ID>/result.json` and the CSV tables next to
+it; the experiment id is given in brackets.
 
 **Data:** Nasdaq TotalView-ITCH and Nasdaq BX ITCH sample files for seven trading days: 2019-12-30 for the original
 questions, and 2019-01-30, 2019-03-27, 2019-07-30, 2019-08-30, 2019-10-30 and 2020-01-30 for the addendum (23
@@ -12,7 +13,9 @@ symbols: 17 semiconductor names, SMH, SOXX, QQQ, SPY, AAPL, MSFT); CRSP daily re
 stocks, a survivorship-free equal-weighted semiconductor index (25 stocks, including Xilinx, Altera, Linear, Maxim,
 Broadcom Corp., National Semiconductor, LSI) and the CRSP S&P 500 index; Yahoo adjusted closes for a fresh
 2025-01-02 to 2026-11-27 window; SEC EDGAR earnings releases (2,756), 8-K filings (12,094) and bankruptcy 8-Ks
-(3,435); for the live study, two hours of public Coinbase and Kraken trade feeds (2026-12-15).
+(3,435); for the live study, two hours of public Coinbase and Kraken trade feeds (2026-12-15). The robustness studies
+add CRSP daily returns of all 500 S&P 500 members on 2012-12-31 (point in time, 114 later exits), CRSP daily share
+volume of the 12 stocks, and Yahoo closes of TSMC's US-listed shares.
 **Caveat for the intraday results:** Q1-Q5 below rest on 2019-12-30, a quiet session between Christmas and New Year.
 The addendum repeats them on six more days (section "Seven trading days"); seven sample days from 13 months are
 still a small sample of market conditions.
@@ -28,6 +31,7 @@ still a small sample of market conditions.
 | Q5. Clustering out of sample? | **Intraday yes (other venue, other days), daily no** | BX: 23/23 positive, pooled t = 5.5; new days 133/133, t = 13.7; previous sample day's excitation helps 115/115, t = 14.0; daily 2025-26: 43% positive, t = 1.42 |
 | Trading on direction | **No edge after costs** | mid-price calls 50% correct; taker rule loses on every symbol; new days 51% and -5.1 cents per share per trade (t = -11.9) |
 | Live session (exploratory) | **Clustering yes, alerts no** | 3 crypto trade streams, 2 hours: Hawkes better in 21/21 five-minute blocks on each (Newey-West t 4.6-13.5); activity after alert onsets 1.00-1.03 times the mean, p >= 0.075 |
+| Robustness (not pre-registered) | **The answers above hold** | fully frozen intraday baselines: 161/161 symbol-days; point-in-time S&P 500 universe: 0/487 stocks, exits and survivors alike; share volume: no gain over an EWMA; TSMC: TSM -> AMD directional on 5 of 6 days, nothing daily |
 
 ## Q1. Does a Hawkes model outperform a Poisson baseline?
 
@@ -37,6 +41,8 @@ same-baseline Poisson model for **all 23 trade series and all 23 mid-price serie
 out-of-sample gain 2.4 nats per trade and 2.7 nats per mid-price change. Median branching ratio 0.44 (trades) and
 0.53 (mid-price changes); the exponential kernel's mean lag is a fraction of a millisecond (median 0.3 ms for trades,
 0.9 ms for quote moves). Time-rescaled residuals out of sample: median KS distance 0.47 (Poisson) vs 0.11 (Hawkes).
+
+![Branching ratios and out-of-sample gains by symbol, 2019-12-30](figures/10_itch_branching.png)
 
 The single-exponential kernel is not the whole story. A multi-scale kernel with fixed decays of 1 ms, 30 ms, 1 s and
 30 s beats it out of sample for 22/23 trade series and its branching ratio is higher (median 0.65: slower
@@ -219,6 +225,75 @@ EWMA-t comparator. No outcome exists yet, so there is no live result to report.
   block scores equal the batch block likelihoods, and the exact event-by-event simulator passes time-rescaling tests
   under the true parameters (`tests/test_live.py`, 24 tests).
 
+## Robustness studies (added 2026-12-22, not pre-registered)
+
+Four checks a readiness review asked for, run after every pre-registered result was known. None was pre-registered:
+each record states its rule, and each result is reported whatever it showed. Two diagnostics were added after a first
+run; both are labelled as such in their records.
+
+**R1. Fully frozen intraday baselines [HMD-R1-FROZEN-BASELINE].** The pre-registered intraday tests freeze the
+excitation at 13:00 but re-estimate every model's 30-minute baseline on the test afternoon, so the afternoon's activity
+level enters the score of both models. R1 freezes everything at 13:00 and forecasts the afternoon from the morning
+alone, three ways: the 12:00-13:00 baseline level carried through the afternoon; the morning level times the
+half-hour shape of earlier sample days (same symbol, earlier days only, so the first day has none); and constant
+baselines. Hawkes beats Poisson after Holm on **161/161** symbol-days with the carried level, **138/138** with the
+earlier days' shape and **161/161** with constant baselines, as with the pre-registered refit (161/161). The median
+out-of-sample gain is 2.6-2.7 nats per trade in each frozen protocol (2.55 with the refit). The carried level is a poor
+forecast of the afternoon (median 0.68 of the refitted afternoon level), yet the comparison does not move: the
+clustering result does not depend on re-estimating the baseline on the test window.
+
+**R2. A point-in-time daily universe [HMD-R2-PIT-UNIVERSE].** The 12 named semiconductor stocks of the daily studies
+were chosen in 2026, so firms that later disappeared are missing. R2 repeats the daily Q1 test on all 500 S&P 500
+members on 2012-12-31 (CRSP), including 114 that were later delisted or merged. The 488 with at least 500 training days
+(2000-2012) are fitted and scored month by month on 2013-2024 while listed, with Holm over all 488. The first run gave
+1/488 significant and a pooled t of 9.03, nearly all from one stock: Cincinnati Financial had no large move in 2012, so
+its per-year Poisson baseline carried into 2013 is zero and every later event costs that model about 690 nats. A
+diagnostic added after that run sets such degenerate baselines aside. Without CINF: **0/487** stocks after Holm, 209
+positive gains, pooled t = 0.91. Later exits and survivors look alike (40/114 positive, t = 1.11; 169/373, t = 0.86), as
+do the 26 chip stocks (0/26 after Holm) and the constant-baseline models (0/488, pooled t = 0.07). The daily answer to
+Q1 holds in a universe chosen without hindsight: once returns are scaled by recent volatility, large moves of
+individual stocks do not self-excite out of sample. R2 also shows a weakness of the per-year carry-forward baseline
+that the original 12 stocks never hit: a training year without events gives a zero rate.
+
+**R3. Unusual volume in shares [HMD-R3-VOLUME-ITCH, HMD-R3-VOLUME-DAILY].** The pre-registered tests count trades. R3
+measures activity in shares. Intraday, next-minute share volume 13:00-16:00 on the seven days (161 symbol-days): the
+frozen multi-scale Hawkes forecast of trades times the recent trade size ranks the minutes with a median rank
+correlation of 0.36, an EWMA of share volume 0.45; Hawkes is better on 14/161 symbol-days (sign test p = 1). For
+unusual minutes (above the morning's 90th percentile) the AUCs are 0.80 and 0.84. Daily, for unusual-volume days in
+2013-2024 (abnormal log volume above the stock's 2000-2012 90th percentile), the frozen burst intensity of the daily
+alert model ranks them with an AUC of 0.52 (median of 12 stocks). A logistic model on the previous day's and week's
+abnormal volume reaches 0.78; adding the intensity leaves it at 0.78 and worsens the log score (better for 5/12
+stocks, pooled t = -3.40). **Event intensity does not forecast unusual volume beyond volume's own persistence.**
+
+**R4. NVIDIA and TSMC [HMD-R4-TSM-ITCH, HMD-R4-TSM-DAILY].** TSMC makes NVIDIA's and AMD's chips but was in neither
+contagion network. Intraday, a four-node network (NVDA, AMD, TSMC's US-listed shares, SMH) is fitted on each of the
+seven days, together with a six-node version adding QQQ and SPY as controls for market-wide flow (added after the first
+run). All six TSMC links beat a 1,000-shift placebo on 36/36 new link-days. By M4's rule (directional on at least 5
+of the 6 new days) only **TSM -> AMD** is directional, on 5 days in both networks. TSM -> NVDA meets the rule on 3
+days without the market controls and on 1 with them, and no link into TSM is directional: TSMC's trading leads AMD's,
+weakly (a median 0.007-0.008 AMD trades triggered per TSM trade on the new days), and does not follow NVIDIA's.
+Daily (Yahoo, 2000-2024), none of the six links is significant
+after Holm, none beats the placebo, and cross links worsen the out-of-sample fit (t = -2.36 on 2013-2024, -0.97 on
+2025-26).
+
+**Daily studies without WRDS (Yahoo-only mode).** CRSP needs a WRDS licence. With `HMD_DAILY_SOURCE=yahoo` the seven
+daily studies run on Yahoo adjusted closes instead (2000-2026; the sector index becomes the equal-weighted mean of the
+12 named stocks and the market index is SPY) and write records with the suffix `-YF` next to the CRSP ones. The Yahoo
+index is not survivorship-free and starts in 2000, so the CRSP records remain the reference; the conclusions agree:
+Q1 0/14 series significant; Q3 Hawkes vs EWMA-t t = 0.71 (CRSP 0.52); Q4 co-occurrence 6.9 times independence with
+1/182 lagged links significant; Q5 29% positive, t = 0.68 (CRSP 43%, 1.42); direction -24.0 bps per signal day after
+costs (t = -1.10; CRSP -20.7, t = -0.99); alert precision 12.0% vs 10.2% (z = 1.06; CRSP 11.1% vs 10.1%, z = 0.60).
+The daily alert job, R2 and the daily part of R3 need CRSP and stop with a message in this mode.
+
+**Why there is no separate validation split.** A validation window exists to choose settings without touching the
+test window. Here no setting is chosen from data. Kernel families, event thresholds, baseline bins, alert levels and
+decision rules were fixed in the pre-registration before any model saw real data; the exploratory multi-scale kernel
+uses round decays (1 ms, 30 ms, 1 s, 30 s) that were never tuned. Every parameter is estimated on the training window
+only (09:30-13:00 intraday, 2000-2012 daily), and alert thresholds are training-window percentiles. The pre-registered
+tests also have holdouts beyond their test windows: the BX venue, six later days, the previous-day transfer and the
+2025-26 daily window. The one place where test-window information entered, the intraday baseline refit, does not
+drive the result (R1).
+
 ## Corrections and deviations from the pre-registration
 
 * **Event construction bug (fixed before the final run).** The first version of the EWMA volatility treated days
@@ -230,8 +305,28 @@ EWMA-t comparator. No outcome exists yet, so there is no live result to report.
   after each move. With millisecond kernels that is not the model's prediction of the next move; the exact
   probability integrates over the waiting time (`forecast.next_mark_probability_exp`). Both are reported; neither
   changes the conclusion.
-* **Identical models.** When a fitted excitation is exactly zero, Hawkes and Poisson coincide and the Newey-West
-  t-statistic of their rounding-level differences is meaningless; such comparisons now report t = 0.
+* **Identical models (correction 2026-12-22).** When a fitted excitation is exactly zero, Hawkes and Poisson
+  coincide and a Newey-West t-statistic of their differences is meaningless. The first guard tested the size of the
+  differences (below 1e-9 nats per month), but the optimiser leaves the baseline of a zero-excitation fit a few
+  digits away from the closed-form Poisson estimate, so differences of 1e-10 to 1e-8 nats got through:
+  [HMD-Q1-DAILY] reported t = -5.00 (2013-2024) and -2.45 (2025-26) for AMAT and -2.74 and -1.30 for INTC, all for
+  identical models. The decision now rests on the fitted excitation itself: at zero, the two models are scored
+  identically (gain 0, t = 0). The same noise let one rounding-level gain (MU, +2e-15 nats) count as positive in
+  [HMD-Q5-DAILY]: the share of series whose constant-baseline model gains on fresh data is 43%, not 50%. No verdict
+  and no count of supported series changes.
+* **Thinning simulator, non-exponential kernels (engine bug, fixed 2026-12-22).** Ogata thinning bounds the
+  intensity by its value just after the current time, written as t + 1e-15; once t exceeds about 9 that rounds back
+  to t, the newest event's jump drops out of the bound, and the simulator produces too few events (117 instead of
+  199 per path for a power-law kernel). A new comparison with `tick`'s simulators found it
+  (`test_simulators_match_tick_in_distribution`). Every result in this report uses the exponential kernel's
+  recursion or the cluster simulation, neither of which had the problem, so no number changes.
+* **Power-law standard errors (engine bug, fixed 2026-12-22).** For a power-law fit, the tail exponent's standard
+  error was stored under the same name as the branching ratio's (`se["theta"]`) and overwrote it. No reported
+  number uses a power-law standard error; the exponent's is now `se["tail_theta"]`.
+* **HTTP API fit endpoint (fixed 2026-12-22).** `/api/fit` failed with a server error when the window did not start
+  at 0 with several baseline bins, or when an excitation estimate was exactly zero (its undefined standard error
+  broke the JSON encoding). It now fits on the window's own clock, uses events before `T0` as history, and returns
+  undefined values as null. The research scripts never used the endpoint.
 * **CRSP delisting returns (correction 2026-12-04, re-run 2026-12-05).** The CRSP panel this project reads booked
   CRSP's monthly delisting return on the day after a stock's last trade. That return is measured from the last
   month-end price, so the move from the month-end to the last trade was counted twice; the corrected panel books the
@@ -261,13 +356,18 @@ EWMA-t comparator. No outcome exists yet, so there is no live result to report.
   another venue, from one sample day to the next and on all seven sample days, and it shows up in two hours of
   crypto trade feeds as well.
 * At millisecond scale, trading in QQQ leads NVDA and SPY, and SMH leads NVDA, on most of the seven days; NVDA leads
-  AMD on five of the six new days.
+  AMD on five of the six new days, and TSMC's US-listed shares lead AMD on five (exploratory, R4).
 * At daily frequency, after scaling by recent volatility, large moves do not self-excite and do not propagate with a
-  lag between semiconductor stocks; they co-occur on the same day.
+  lag between semiconductor stocks; they co-occur on the same day. The first half holds for 487 point-in-time S&P 500
+  stocks as well, later exits included (R2).
+* The clustering result does not rest on the test-window baseline refit (R1), and event intensity adds nothing to
+  forecasts of unusual share volume (R3).
 * Nothing here is a tradable edge: direction calls are at chance and the taker rule loses after costs on every symbol-day
   that traded (128 of 128 over the seven days),
   burst forecasts do not beat a volatility model, alert precision does not beat a volatility filter, intraday alerts
   missed their pre-registered bar on the new days, and the live alerts carry no information at five minutes.
 * Limits: seven ITCH sample days from 2019-2020, Nasdaq's own book rather than the consolidated tape, a semiconductor
   universe chosen with hindsight for the daily network (the sector index is survivorship-free, the named stocks are
-  not), SEC filing dates rather than event times for bankruptcies, and a single exploratory two-hour live session.
+  not; R2 repeats the self-excitation test without hindsight, but not the network), SEC filing dates rather than event
+  times for bankruptcies, a single exploratory two-hour live session, and robustness studies that were designed after
+  the pre-registered results were known.

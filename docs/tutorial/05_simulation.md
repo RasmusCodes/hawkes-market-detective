@@ -19,6 +19,16 @@ exponential kernel the excitation is carried with the recursion of chapter 3 ($O
 kernels it is recomputed from the history ($O(n)$ per proposal, fine for tutorial-sized paths).
 `simulate_hawkes_thinning(..., return_trace=True)` returns every proposal, its bound and its acceptance.
 
+**Numerical trap: the "+" in $\lambda(t^+)$.** The kernel is zero at lag 0 (an event does not excite itself at its
+own time), so the bound must be taken *just after* $t$. Writing that as $\lambda(t + 10^{-15})$ looks harmless but
+fails in floating point: once $t \gtrsim 9$, $t + 10^{-15}$ rounds back to $t$, the newest event's jump
+$\phi(0^+)$ drops out of the bound, the bound is too low, and the simulator produces too few events. With a
+power-law kernel this gave 117 events per path instead of 199, and the comparison with `tick`'s simulator below
+caught it (corrected 2026-12-22). The code now evaluates the right limit directly: every lag is floored at the
+smallest positive double, so an event at $t$ contributes $\phi(0^+)$. The exponential path never had the problem,
+because its recursion adds the jump explicitly. Thinning also needs a non-increasing kernel: a histogram kernel with
+a rising bin, or one starting after lag 0, is refused (use the cluster simulation instead).
+
 ![Ogata thinning](../figures/08_ogata.png)
 
 **Multivariate:** the total intensity $\sum_d \lambda_d(t^+)$ bounds itself; an accepted point is assigned to type
@@ -46,5 +56,11 @@ $[-b, T)$ and keep $[0, T)$; children of burn-in events still count.
 * `test_thinning_and_branching_agree`: the two simulators give the same mean count on [0, 200].
 * `test_cluster_sizes_follow_borel`: cluster sizes match the Borel distribution.
 * `test_multivariate_thinning_matches_rates`: event rates match $m = (I - G)^{-1}\mu$.
-* `tests/test_reference_tick.py::test_recovers_parameters_from_tick_simulation`: the estimator recovers the
-  parameters of a path simulated by `tick`'s own simulator, an independent implementation.
+* `tests/test_reference_tick.py::test_recovers_parameters_from_tick_simulation` (exponential) and
+  `test_power_law_loglik_matches_tick_and_recovers_parameters`: the estimator recovers the parameters of paths
+  simulated by `tick`'s own simulators, an independent implementation.
+* `test_simulators_match_tick_in_distribution`: 400 paths on [0, 200] from `tick` (exponential kernel; power-law
+  kernel through its general simulator) against 400 from each of the two simulators here. The mean counts agree
+  within 3.5 standard errors, and two-sample KS tests find no difference in the distribution of path counts or of
+  gaps between events (p > 0.001). For the exponential kernel `tick`'s mean count also matches the closed form for a
+  process started empty, $E\,N(T) = \frac{\mu T}{1-\alpha} - \frac{\mu\alpha}{\beta(1-\alpha)^2}\big(1 - e^{-\beta(1-\alpha)T}\big)$.

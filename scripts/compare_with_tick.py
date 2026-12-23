@@ -10,6 +10,14 @@ test run (CI included), without needing tick.
 
 Conventions (verified on a hand-computed example): tick's exponential kernel is phi(t) = alpha beta e^{-beta t},
 the same convention as this engine; its loss is (-loglik - D*T) / n_jumps, so loglik = -(loss * n_jumps + D * T).
+tick's power-law kernel is multiplier * (cutoff + t)^-exponent on [0, support]; this engine's is
+alpha theta c^theta (t + c)^-(1+theta), so cutoff = c, exponent = 1 + theta, multiplier = alpha theta c^theta
+(support set far beyond any lag, so tick's truncation never bites).
+
+tick has no power-law likelihood model, so case 7's reference log-likelihood is assembled from tick's own kernel
+code: every kernel value and every kernel integral comes from tick's C++ (get_values, get_primitive_values),
+summed over all pairs of events. Cases 8-9 record the output of tick's simulators (many paths with fixed seeds)
+so the test can compare this engine's simulators with them in distribution.
 """
 from __future__ import annotations
 
@@ -22,7 +30,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from tick.hawkes import HawkesEM, HawkesExpKern, HawkesSumExpKern, SimuHawkesExpKernels  # noqa: E402
+from tick.hawkes import HawkesEM, HawkesKernelPowerLaw, SimuHawkes, SimuHawkesExpKernels  # noqa: E402
 from tick.hawkes.model import ModelHawkesExpKernLogLik, ModelHawkesSumExpKernLogLik  # noqa: E402
 
 from hawkes_detective import simulate  # noqa: E402
@@ -33,6 +41,37 @@ def tick_loglik(model, events, T, coeffs):
     model.fit(events, end_times=T)
     loss = model.loss(np.asarray(coeffs, dtype=float))
     return -(loss * model.n_jumps + len(events) * T)
+
+
+def tick_powerlaw(alpha, c, theta, support=1e8):
+    """tick's power-law kernel with this engine's parameters (see the conventions above)."""
+    return HawkesKernelPowerLaw(alpha * theta * c ** theta, c, 1.0 + theta, support=support)
+
+
+def tick_kernel_loglik(kernel, mu, events, T):
+    """sum_i log(mu + sum_{j<i} phi(t_i - t_j)) - mu T - sum_j int_0^{T - t_j} phi, with phi and its integral
+    evaluated by tick's kernel object (exact O(n^2) pair sums, no approximation)."""
+    ev = np.asarray(events, dtype=float)
+    lam = np.full(ev.size, float(mu))
+    for i in range(1, ev.size):
+        lam[i] += float(np.sum(kernel.get_values(np.ascontiguousarray(ev[i] - ev[:i]))))
+    comp = mu * T + float(np.sum(kernel.get_primitive_values(np.ascontiguousarray(T - ev))))
+    return float(np.sum(np.log(lam)) - comp)
+
+
+def tick_paths(make_sim, n_paths, seed0, gap_rng, n_gaps=6000):
+    """Simulate n_paths paths with seeds seed0, seed0 + 1, ...; keep the count of every path and a random
+    subsample of the pooled within-path gaps."""
+    counts, gaps = [], []
+    for i in range(n_paths):
+        sim = make_sim(seed0 + i)
+        sim.simulate()
+        ts = np.asarray(sim.timestamps[0], dtype=float)
+        counts.append(int(ts.size))
+        gaps.append(np.diff(ts))
+    g = np.concatenate(gaps)
+    g = gap_rng.choice(g, size=min(n_gaps, g.size), replace=False)
+    return counts, np.sort(g).tolist()
 
 
 def tick_mle(model, events, T, x0):
@@ -113,12 +152,49 @@ def main():
     out["cases"]["tick_simulated"] = {"T": 20000.0, "truth": {"mu": 0.6, "alpha": 0.5, "beta": 3.0},
                                       "events": [sim.timestamps[0].tolist()]}
 
+    # 6) power-law kernel values and integrals, two parameter sets (this engine's parametrisation)
+    grid = np.concatenate([[0.0], np.logspace(-4, 4, 33)])
+    pk = []
+    for alpha, c, theta in ([0.5, 0.2, 1.2], [0.8, 0.01, 0.4]):
+        k = tick_powerlaw(alpha, c, theta)
+        pk.append({"alpha": alpha, "c": c, "theta": theta, "t": grid.tolist(),
+                   "values": np.asarray(k.get_values(grid)).tolist(),
+                   "primitive": np.asarray(k.get_primitive_values(grid)).tolist(), "norm": float(k.get_norm())})
+    out["cases"]["power_law_kernel"] = {"sets": pk}
+
+    # 7) power law: tick simulates; reference log-likelihoods from tick's kernel code at three probes
+    T7 = 6000.0
+    truth7 = {"mu": 0.5, "alpha": 0.5, "c": 0.2, "theta": 1.2}
+    sim7 = SimuHawkes(kernels=[[tick_powerlaw(0.5, 0.2, 1.2)]], baseline=[0.5], end_time=T7, seed=11, verbose=False)
+    sim7.simulate()
+    ev7 = np.asarray(sim7.timestamps[0], dtype=float)
+    probes7 = [[0.5, 0.5, 0.2, 1.2], [0.4, 0.6, 0.05, 0.8], [0.7, 0.3, 1.0, 2.0]]
+    ll7 = [tick_kernel_loglik(tick_powerlaw(a, c, th), mu, ev7, T7) for mu, a, c, th in probes7]
+    out["cases"]["power_law_simulated"] = {"T": T7, "truth": truth7, "events": [ev7.tolist()],
+                                           "probes": probes7, "tick_loglik": ll7}
+
+    # 8-9) simulators in distribution: 400 paths each from tick's exponential and general (power-law) simulators
+    grng = np.random.default_rng(5)
+    n_paths, Ts = 400, 200.0
+    cnt_e, gap_e = tick_paths(lambda s: SimuHawkesExpKernels(adjacency=np.array([[0.6]]), decays=np.array([[2.0]]),
+                                                             baseline=np.array([0.5]), end_time=Ts, seed=s,
+                                                             verbose=False), n_paths, 1000, grng)
+    out["cases"]["simulator_exp"] = {"T": Ts, "truth": {"mu": 0.5, "alpha": 0.6, "beta": 2.0}, "n_paths": n_paths,
+                                     "counts": cnt_e, "gaps": gap_e}
+    cnt_p, gap_p = tick_paths(lambda s: SimuHawkes(kernels=[[tick_powerlaw(0.5, 0.1, 1.5)]], baseline=[0.5],
+                                                   end_time=Ts, seed=s, verbose=False), n_paths, 5000, grng)
+    out["cases"]["simulator_power_law"] = {"T": Ts, "truth": {"mu": 0.5, "alpha": 0.5, "c": 0.1, "theta": 1.5},
+                                           "n_paths": n_paths, "counts": cnt_p, "gaps": gap_p}
+
     path = ROOT / "tests" / "fixtures" / "tick_reference.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out), encoding="utf-8")
     print("wrote", path, "size", path.stat().st_size)
     for k, v in out["cases"].items():
         print(k, {kk: vv for kk, vv in v.items() if kk in ("tick_loglik", "tick_fit")})
+    for k in ("simulator_exp", "simulator_power_law"):
+        c = out["cases"][k]
+        print(k, "mean count", np.mean(c["counts"]), "sd", np.std(c["counts"], ddof=1), "median gap", np.median(c["gaps"]))
 
 
 if __name__ == "__main__":

@@ -13,7 +13,6 @@ import sqlite3
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -32,8 +31,9 @@ def fundalpha_db() -> Path:
     return Path(os.environ.get("HMD_FUNDALPHA_DB", ROOT.parent / "earnings-engine" / "data" / "fundalpha.db"))
 
 
-def load_crsp_returns(tickers: list[str], start="1990-01-01", end="2024-12-31") -> pd.DataFrame:
-    """Daily total returns (delisting returns included by the statarb build) for tickers matched by member ticker."""
+def load_crsp_field(tickers: list[str], panel: str = "panel_tr", start="1990-01-01", end="2024-12-31") -> pd.DataFrame:
+    """One daily CRSP panel (panel_tr = total return, panel_volume = shares traded, ...) for tickers matched by
+    S&P 500 member ticker in the statarb build."""
     base = crsp_dir()
     sec = pd.read_parquet(base / "securities.parquet")
     cols, names = [], []
@@ -43,9 +43,32 @@ def load_crsp_returns(tickers: list[str], start="1990-01-01", end="2024-12-31") 
             raise ValueError(f"ticker {t}: {len(m)} CRSP matches")
         cols.append(str(int(m.permno.iloc[0])))
         names.append(t)
-    df = pd.read_parquet(base / "panel_tr.parquet", columns=cols)
+    df = pd.read_parquet(base / f"{panel}.parquet", columns=cols)
     df.columns = names
     return df.loc[start:end]
+
+
+def load_crsp_returns(tickers: list[str], start="1990-01-01", end="2024-12-31") -> pd.DataFrame:
+    """Daily total returns (delisting returns included by the statarb build) for tickers matched by member ticker."""
+    return load_crsp_field(tickers, "panel_tr", start, end)
+
+
+def load_crsp_pit_members(as_of: str = "2012-12-31", start="1990-01-01", end="2024-12-31") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Point-in-time universe: every S&P 500 member on ``as_of`` (CRSP constituent history), whatever happened to
+    it later. Returns (daily total returns with one column per PERMNO, one row per member with its descriptors)."""
+    base = crsp_dir()
+    pm = pd.read_parquet(base / "panel_member.parquet")
+    pm.index = pd.to_datetime(pm.index)
+    on = pm.loc[:as_of].iloc[-1].fillna(0).astype(bool)
+    members = [c for c in pm.columns if on[c]]
+    sec = pd.read_parquet(base / "securities.parquet")
+    sec.index = sec.permno.astype(int).astype(str)
+    info = sec.loc[members, ["name", "member_tickers", "sic", "ff48", "ff48_name"]].copy()
+    info.insert(0, "permno", members)
+    info["as_of"] = str(pm.loc[:as_of].index[-1].date())
+    ret = pd.read_parquet(base / "panel_tr.parquet", columns=members)
+    ret.index = pd.to_datetime(ret.index)
+    return ret.loc[start:end], info.reset_index(drop=True)
 
 
 def load_crsp_market(start="1990-01-01", end="2024-12-31") -> pd.Series:

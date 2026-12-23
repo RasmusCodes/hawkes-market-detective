@@ -1,0 +1,157 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-R4-TSM-ITCH",
+ "title": "Does TSMC's trading excite NVIDIA's and AMD's (and the reverse)? Seven days",
+ "question": "R4",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+ "created_utc": "2026-12-22T13:29:31+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "itch_20190130_nasdaq_trades",
+   "file": "20190130_nasdaq_trades.parquet",
+   "sha256": "f95d8890aa05e50b7e270ee73f56c4ae5ff9f9d216b9e58c997f199ac5ae87a5",
+   "rows": 485562,
+   "source": "01302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:07+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190327_nasdaq_trades",
+   "file": "20190327_nasdaq_trades.parquet",
+   "sha256": "b73d0e8c642793c772384b15a76b74cda7d9a948b5383e8b90747500d436c5c8",
+   "rows": 376282,
+   "source": "03272019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:14+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-03-27; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190730_nasdaq_trades",
+   "file": "20190730_nasdaq_trades.parquet",
+   "sha256": "477c24b7a0f47e13a201dafb7f049de4148c2866296e88bda91ac2cdc8c707ea",
+   "rows": 245842,
+   "source": "07302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:28+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-07-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190830_nasdaq_trades",
+   "file": "20190830_nasdaq_trades.parquet",
+   "sha256": "d3a26a6699508469b5f6aba7283d78f86707a22f15eab5953eaa4f2e8982c0fa",
+   "rows": 294770,
+   "source": "08302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:48+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-08-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191030_nasdaq_trades",
+   "file": "20191030_nasdaq_trades.parquet",
+   "sha256": "d7c47cf2a66cf4f6642d723055d2e3bea00b34675f212eefaaba972803e7e41d",
+   "rows": 300730,
+   "source": "10302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:03+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-10-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191230_nasdaq_trades",
+   "file": "20191230_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:18+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20200130_nasdaq_trades",
+   "file": "20200130_nasdaq_trades.parquet",
+   "sha256": "4b2585381efdc69f5d3f81b74cda25f3ef37f9d78a3bd031b7fb2c3e9464a4be",
+   "rows": 463545,
+   "source": "01302020.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:26+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2020-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  }
+ ],
+ "parameters": {
+  "preregistered": false,
+  "networks": {
+   "4-node": [
+    "NVDA",
+    "AMD",
+    "TSM",
+    "SMH"
+   ],
+   "6-node": [
+    "NVDA",
+    "AMD",
+    "TSM",
+    "SMH",
+    "QQQ",
+    "SPY"
+   ]
+  },
+  "links": [
+   "NVDA->TSM",
+   "TSM->NVDA",
+   "AMD->TSM",
+   "TSM->AMD",
+   "SMH->TSM",
+   "TSM->SMH"
+  ],
+  "model": "exponential Hawkes, per-target decay, 30-minute baselines, full session; links are conditional on the nodes of each network only",
+  "per_day_rule": "as M4: Holm-significant LR (6 links per day) + observed above placebo q95 + asymmetry Wald p < 0.05 in favour",
+  "across_days_rule": "per-day rule met on >= 5 of the 6 new days",
+  "placebo": "pairwise fast method validated in m-validate, 1000 shifts, default_rng([20261222, YYYYMMDD])",
+  "added_after_first_run": "the 6-node network with QQQ and SPY",
+  "venue": "Nasdaq executions only; TSM is listed on the NYSE, so its Nasdaq trades are a sample of its flow"
+ },
+ "metrics": {
+  "n_links": 6,
+  "placebo_shifts": 1000,
+  "n_link_days_beating_placebo_new": 36,
+  "n_link_days_new": 36,
+  "4node_n_links_directional_across_days": 1,
+  "4node_links_directional_across_days": [
+   "TSM->AMD"
+  ],
+  "4node_n_link_days_significant_new": 35,
+  "4node_median_spectral_radius_new": 0.49404570375263884,
+  "4node_n_new_days_directional_NVDA->TSM": 0,
+  "4node_n_new_days_directional_TSM->NVDA": 3,
+  "4node_n_new_days_directional_AMD->TSM": 0,
+  "4node_n_new_days_directional_TSM->AMD": 5,
+  "4node_n_new_days_directional_SMH->TSM": 1,
+  "4node_n_new_days_directional_TSM->SMH": 2,
+  "6node_n_links_directional_across_days": 1,
+  "6node_links_directional_across_days": [
+   "TSM->AMD"
+  ],
+  "6node_n_link_days_significant_new": 35,
+  "6node_median_spectral_radius_new": 0.4991837568276821,
+  "6node_n_new_days_directional_NVDA->TSM": 1,
+  "6node_n_new_days_directional_TSM->NVDA": 1,
+  "6node_n_new_days_directional_AMD->TSM": 0,
+  "6node_n_new_days_directional_TSM->AMD": 5,
+  "6node_n_new_days_directional_SMH->TSM": 1,
+  "6node_n_new_days_directional_TSM->SMH": 2
+ },
+ "verdict": "TSMC links on seven days (1000-shift placebo; 36/36 new link-days beat it). In a network of NVDA, AMD, TSM and SMH, 1/6 TSMC links meet M4's directional rule on at least 5 of the 6 new days (TSM->AMD); with QQQ and SPY added as controls, 1/6 (TSM->AMD). No link into TSM (from NVDA, AMD or SMH) is directional in either network.",
+ "notes": "Robustness study added on 2026-12-22 after a readiness review; not pre-registered. The rule below was fixed before the result was computed and the result is reported whatever it shows.",
+ "tables": [
+  "links_by_day.csv",
+  "links_across_days.csv",
+  "branching_matrices.csv",
+  "lr_tests_by_day.csv"
+ ]
+}

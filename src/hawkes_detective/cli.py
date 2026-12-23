@@ -183,8 +183,9 @@ def main(argv=None):
         from .baseline import ConstantBaseline, PiecewiseBaseline
         t = np.loadtxt(a.events, delimiter=",", skiprows=1, ndmin=1)
         base = ConstantBaseline() if a.bins == 1 else PiecewiseBaseline(np.linspace(0, a.T, a.bins + 1))
+        from .export import _clean
         fit = U.fit_poisson(t, a.T, baseline=base) if a.family == "poisson" else U.fit_hawkes(t, a.T, family=a.family, baseline=base)
-        print(json.dumps(fit.summary(), indent=1, default=float))
+        print(json.dumps(_clean(fit.summary()), indent=1))      # undefined values (e.g. SEs on a bound) -> null
     elif a.cmd == "results":
         idx = ROOT / "results" / "index.json"
         for e in json.loads(idx.read_text(encoding="utf-8"))["experiments"]:

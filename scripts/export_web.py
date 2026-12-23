@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from hawkes_detective import MODEL_VERSION  # noqa: E402
 from hawkes_detective import univariate as U  # noqa: E402
-from hawkes_detective.baseline import ConstantBaseline, PiecewiseBaseline  # noqa: E402
+from hawkes_detective.baseline import PiecewiseBaseline  # noqa: E402
 from hawkes_detective.data.provenance import utc_now  # noqa: E402
 from hawkes_detective.export import _clean  # noqa: E402
 
@@ -54,9 +54,63 @@ def records(df):
 
 
 def export_overview():
+    """Project metadata and the experiment index; each entry also lists its CSV tables (for the Downloads tab)."""
     idx = json.loads((ROOT / "results" / "index.json").read_text(encoding="utf-8"))
     pj = json.loads((ROOT / "project.json").read_text(encoding="utf-8"))
-    write("overview.json", {"project": pj, "experiments": idx["experiments"]}, ["all"])
+    exps = [e | {"tables": rec(e["experiment_id"]).get("tables", [])} for e in idx["experiments"]]
+    write("overview.json", {"project": pj, "experiments": exps}, ["all"])
+
+
+SIM_PATHS = 200
+FANO_WIDTHS_S = [1, 2, 5, 10, 30, 60, 120, 300]
+
+
+def _fano(t: np.ndarray, t0: float, t1: float) -> list[float | None]:
+    """Variance / mean of the event counts in consecutive bins of each width over [t0, t1)."""
+    out = []
+    for w in FANO_WIDTHS_S:
+        c = np.histogram(t, np.arange(t0, t1 + 1e-9, w))[0]
+        out.append(float(c.var() / c.mean()) if c.mean() > 0 else None)
+    return out
+
+
+def _sim_snapshot(seed: int, kernel, m1, p1, t: np.ndarray, edges: np.ndarray) -> dict:
+    """Simulated vs observed (13:00-16:00). Hawkes: the morning's exponential kernel, frozen, with the afternoon
+    baseline of the refitted model (m1), simulated as a branching process with a 60-second burn-in on the 12:30-13:00
+    baseline. Poisson: the same-baseline Poisson model (p1), by thinning. Each model: SIM_PATHS paths, fixed seed."""
+    from hawkes_detective import simulate as SIM
+    T0, T1 = 12600.0, 23400.0
+    rng = np.random.default_rng([20261222, seed])
+    rate_h = lambda s: m1.baseline.rate(np.asarray(s, dtype=float) + T0, m1.mu)            # noqa: E731
+    rate_p = lambda s: p1.model.baseline.rate(np.asarray(s, dtype=float) + T0, p1.model.mu)  # noqa: E731
+    max_h, max_p = float(np.max(m1.mu)), float(np.max(p1.model.mu))
+    obs = np.histogram(t, edges)[0]
+    K = int(np.clip(np.ceil(np.quantile(obs, 0.99)), 6, 30))      # last bin: K or more trades in a second
+
+    def hist(c):
+        return np.bincount(np.minimum(c, K), minlength=K + 1)[:K + 1] / c.size
+
+    hh, hp, fh, fp, ex = [], [], [], [], None
+    for i in range(SIM_PATHS):
+        th = T0 + SIM.simulate_hawkes_branching(0.0, kernel, T1 - T0, rng, baseline_fn=rate_h, baseline_max=max_h,
+                                                burn_in=60.0).times
+        tp = T0 + SIM.simulate_inhomogeneous(rate_p, max_p, T1 - T0, rng)
+        ch, cp = np.histogram(th, edges)[0], np.histogram(tp, edges)[0]
+        if i == 0:
+            ex = (ch, cp)
+        hh.append(hist(ch)); hp.append(hist(cp))
+        fh.append(_fano(th, T0, T1)); fp.append(_fano(tp, T0, T1))
+
+    def quant(F):
+        a = np.asarray(F, dtype=float)
+        return {k: np.round(np.quantile(a, q, axis=0), 4).tolist() for k, q in (("q05", .05), ("q50", .5), ("q95", .95))}
+
+    return {"paths": SIM_PATHS, "seed": [20261222, seed], "example_hawkes": ex[0].tolist(), "example_poisson": ex[1].tolist(),
+            "count_hist": {"k": list(range(K + 1)), "observed": np.round(hist(obs), 6).tolist(),
+                           "hawkes": np.round(np.mean(hh, axis=0), 6).tolist(),
+                           "poisson": np.round(np.mean(hp, axis=0), 6).tolist()},
+            "fano": {"width_s": FANO_WIDTHS_S, "observed": [None if v is None else round(v, 4) for v in _fano(t, T0, T1)],
+                     "hawkes": quant(fh), "poisson": quant(fp)}}
 
 
 def export_itch():
@@ -83,7 +137,7 @@ def export_itch():
         snaps = {}
         profile = {}
         bins = np.arange(0, 23400 + 1, 1800.0)
-        for s in ["NVDA", "AMD", "MU", "INTC", "SMH", "QQQ", "SPY", "AAPL"]:
+        for i, s in enumerate(["NVDA", "AMD", "MU", "INTC", "SMH", "QQQ", "SPY", "AAPL"]):
             t = np.sort(tr[tr.symbol == s].t.to_numpy())
             train = t[t < 12600.0]
             h1 = U.fit_hawkes(train, 12600.0, baseline=PiecewiseBaseline(bins[bins <= 12600.0]))
@@ -94,7 +148,8 @@ def export_itch():
             exp_p = np.diff(p1.model.compensator(t, edges, win0))
             snaps[s] = {"t0": win0, "counts": cnt.tolist(), "expected_hawkes": np.round(exp_h, 4).tolist(),
                         "expected_poisson": np.round(exp_p, 4).tolist(),
-                        "branching": h1.branching_ratio, "beta": h1.kernel.beta, "mu_test": m1.mu.tolist()}
+                        "branching": h1.branching_ratio, "beta": h1.kernel.beta, "mu_test": m1.mu.tolist(),
+                        "sim": _sim_snapshot(i, h1.kernel, m1, p1, t, edges)}
             profile[s] = np.histogram(t, bins)[0].tolist()
         out["snapshots"] = snaps
         out["intraday_profile"] = {"bin_edges_s": bins.tolist(), "counts": profile}
@@ -133,10 +188,8 @@ def export_daily():
         from hawkes_detective.discrete import fit_discrete
         from hawkes_detective.research.daily_studies import panel
         R, N, valid, years, rows = panel()
-        months = pd.Series(1, index=R.index).groupby([R.index.year, R.index.month]).size().index
         paths = {}
         for name in ["NVDA", "AMD", "MKT", "SEMI"]:
-            d = list(N.columns).index(name)
             f = fit_discrete(N[[name]].to_numpy(), *rows["train"], valid=valid[[name]].to_numpy())
             lam = pd.Series(f.intensity(N[[name]].to_numpy())[:, 0], index=R.index).where(valid[name])
             ev = N[name].where(valid[name])
@@ -175,7 +228,7 @@ def export_synthetic():
 
 
 def export_golden():
-    """Parity vectors for the JavaScript engine (web/test): same events -> same numbers as Python."""
+    """Parity vectors for the TypeScript engine (web/tests): same events -> same numbers as Python."""
     from hawkes_detective import decay, diagnostics, simulate
     from hawkes_detective.kernels import ExpKernel, PowerLawKernel
     rng = np.random.default_rng(20261128)

@@ -1,0 +1,48 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q3-DAILY-YF",
+ "title": "Predicting volatility bursts: Hawkes vs EWMA volatility (Yahoo-only mode)",
+ "question": "Q3",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2013-2026",
+ "created_utc": "2026-12-22T13:28:04+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "data_source": "yahoo (HMD_DAILY_SOURCE=yahoo)",
+  "burst": "|r_t| above the training 97.5% quantile",
+  "hawkes": "univariate discrete Hawkes, constant baseline",
+  "ewma": "EWMA 0.94 volatility + Student-t (dof fitted on training)",
+  "test": "Diebold-Mariano on daily mean log-score differences, Newey-West"
+ },
+ "metrics": {
+  "test_t_hawkes_vs_ewma": 0.709931090833393,
+  "test_p_hawkes_vs_ewma": 0.23887343460847527,
+  "test_t_hawkes_vs_base": 6.7623063062902355,
+  "fresh_t_hawkes_vs_ewma": 1.1128629145712121,
+  "fresh_t_hawkes_vs_base": 2.5311260207178194,
+  "median_auc_hawkes_test": 0.675771385705944,
+  "median_auc_ewma_test": 0.7257144362453825,
+  "supported": false
+ },
+ "verdict": "Burst-day forecasts 2013-2024: Hawkes vs EWMA-t log score t = 0.71 (Hawkes better); vs the base rate t = 6.76. Pre-registered rule (beat EWMA, p < 0.05): not supported.",
+ "notes": "Yahoo-only mode (HMD_DAILY_SOURCE=yahoo): the functional alternative for users without WRDS/CRSP access. Adjusted closes of today's listed tickers from 2000, so the sector index SEMI is the 12 named stocks (no delisted firms: survivorship bias) and MKT is the SPY ETF. The records without the -YF suffix, on CRSP, are the pre-registered results.",
+ "tables": [
+  "by_stock.csv"
+ ]
+}

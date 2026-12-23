@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .kernels import ExpKernel, Kernel
+from .kernels import ExpKernel, HistogramKernel, Kernel
 
 __all__ = [
     "simulate_poisson",
@@ -71,6 +71,10 @@ def simulate_hawkes_thinning(mu: float, kernel: Kernel, T: float, rng: np.random
     is recomputed from the stored history (O(n) per proposal, fine for tutorial-sized paths).
     """
     is_exp = isinstance(kernel, ExpKernel)
+    if isinstance(kernel, HistogramKernel):
+        h = kernel.masses / np.diff(kernel.edges)
+        if kernel.edges[0] > 0 or np.any(np.diff(h) > 0):
+            raise ValueError("thinning needs a non-increasing kernel; use simulate_hawkes_branching")
     mu_max = baseline_max if baseline_fn is not None else mu
     if baseline_fn is not None and baseline_max is None:
         raise ValueError("baseline_max is required with baseline_fn")
@@ -78,18 +82,23 @@ def simulate_hawkes_thinning(mu: float, kernel: Kernel, T: float, rng: np.random
     trace = {"t": [], "bound": [], "lam": [], "accepted": []} if return_trace else None
     t = 0.0
     excite = 0.0          # exponential kernel: excitation at time t (left limit), i.e. alpha beta S(t)
+    tiny = np.finfo(float).tiny
 
-    def excitation_at(s):
+    def excitation_at(s, right_limit=False):
         if is_exp:
             return excite * np.exp(-kernel.beta * (s - t))
         if not events:
             return 0.0
-        h = np.asarray(events)
-        return float(np.sum(kernel.phi(s - h)))
+        lags = s - np.asarray(events)
+        if right_limit:
+            # just after s: an event at s itself adds its full jump phi(0+). (Writing s + 1e-15 instead fails
+            # once s > ~9, where s + 1e-15 rounds back to s and the newest event's jump drops out of the bound.)
+            lags = np.maximum(lags, tiny)
+        return float(np.sum(kernel.phi(lags)))
 
     while True:
-        # upper bound: intensity just after the last event (kernel non-increasing)
-        bound = mu_max + (excite if is_exp else excitation_at(t + 1e-15))
+        # upper bound: intensity just after the last point (kernel non-increasing, so it can only decay)
+        bound = mu_max + (excite if is_exp else excitation_at(t, right_limit=True))
         if bound <= 0:
             break
         w = rng.exponential(1.0 / bound)
@@ -150,7 +159,6 @@ def simulate_hawkes_branching(mu: float, kernel: Kernel, T: float, rng: np.rando
     times = [imm]
     parents = [np.full(imm.size, -1)]
     gens = [np.zeros(imm.size, int)]
-    offset = 0
     cur_t, cur_idx = imm, np.arange(imm.size)
     total = imm.size
     g = 0

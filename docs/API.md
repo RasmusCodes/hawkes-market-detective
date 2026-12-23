@@ -68,12 +68,18 @@ Options shared by `live run`, `live replay` and `live synthetic`: `--db`, `--sna
 | GET | `/api/experiments/{id}` | one record (schema `schemas/experiment.schema.json`) |
 | GET | `/api/experiments/{id}/tables/{name}` | CSV text |
 | POST | `/api/simulate` | `{family, mu, alpha, beta, c, theta, T, seed, grid_points}` -> `{events, parent, generation, grid, intensity, branching_ratio, stationary_rate}` |
-| POST | `/api/fit` | `{events, T, T0, families, baseline_bins}` -> per family: `summary()` + `residuals` (KS, Ljung-Box) + `qq` |
+| POST | `/api/fit` | `{events, T, T0, families, baseline_bins}` -> per family: `summary()` + `baseline_edges` + `residuals` (KS, Ljung-Box) + `qq` (+ `excitation_at_zero` for Hawkes families). Events in `[T0, T)` are scored; earlier events act as history that excites the window. Families: `poisson`, `exponential`, `power_law` |
 | GET | `/api/live/status` | status of the running live session (per stream: rate in the last minute, current intensity and ratio, alert state, parameter version, branching ratio, mean lag, scored blocks, gain, Newey-West t), or a summary of the saved snapshot (`from_snapshot: true`); 404 if there is neither |
 | GET | `/api/live/snapshot` | full snapshot, schema `hmd-live-1.0` ([SCHEMAS.md](SCHEMAS.md#live-snapshot-hmd-live-10)) |
 | GET | `/api/live/stream` | server-sent events, one status message per second, keep-alive comments; 503 when no session runs in this process |
 | GET | `/api/live/daily` | `results/live/daily_alerts.json`; 404 before the first run |
 
-Input limits: at most 200,000 events per request; alpha < 1 for simulation. The live endpoints answer from the
-running session when the API is started by `hawkes-detective live ... --serve`, and from
-`results/live/session_snapshot.json` otherwise.
+Input limits: at most 200,000 events per request, at least 5 of them in `[T0, T)`; alpha < 1 for simulation. The
+live endpoints answer from the running session when the API is started by `hawkes-detective live ... --serve`, and
+from `results/live/session_snapshot.json` otherwise.
+
+Standard errors in `summary()["se"]`: `mu` (one per baseline bin), `theta` (one per kernel weight; for a single
+exponential or power-law kernel, `se["theta"][0]` is the branching ratio's), and the shape parameters from the
+profile likelihood's curvature: `beta` for the exponential kernel, `c` and `tail_theta` for the power law (each
+also on the log scale, `log_beta`, `log_c`, `log_tail_theta`). Undefined values come back as `null`: a parameter on
+its bound (an excitation estimate of exactly zero, for example) has no standard error.

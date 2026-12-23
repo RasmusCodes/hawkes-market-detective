@@ -12,7 +12,9 @@ source and licence class of each processed dataset it used (`data/manifest.json`
 | `crypto_session_<session id>` | Coinbase Exchange public WebSocket (`matches`) and Kraken WebSocket v2 (`trade`), no API key | exchange feed: raw trades stay local; aggregates only | `hawkes-detective live run ...` records into `data/live/live.sqlite` ([LIVE.md](LIVE.md)); the experiment record hashes the session's event rows |
 | daily job prices | Yahoo Finance chart API, adjusted closes, fetched at each run | vendor: terms-restricted; probabilities and outcomes only | `hawkes-detective live daily` (cached under `data/live/yahoo/<New York date>-before-close` or `-close/`, five newest kept) |
 | `crsp_daily_returns` | CRSP daily stock file (WRDS) | vendor: licensed; derived statistics only | a CRSP panel built by the statarb project (`HMD_CRSP_DIR`); any CRSP pull of daily total returns with delisting returns for the listed PERMNOs works |
-| `yahoo_daily_returns` | Yahoo Finance chart API, adjusted closes | vendor: terms-restricted; derived statistics only | `python scripts/build_data.py yahoo` (cached under `data/raw/yahoo`) |
+| `crsp_daily_volume` (robustness R3) | CRSP daily share volume of the 12 named stocks | vendor: licensed; derived statistics only | `python scripts/build_data.py crsp-extra` (same panel) |
+| `crsp_pit_sp500_2012` (robustness R2) | CRSP daily returns of every S&P 500 member on 2012-12-31 by PERMNO, through delisting (500 stocks, 114 later exits), with names, tickers and SIC codes in `crsp_pit_sp500_2012_members.parquet` | vendor: licensed; derived statistics only | `python scripts/build_data.py crsp-extra` (membership from the panel's point-in-time S&P 500 table) |
+| `yahoo_daily_returns` | Yahoo Finance chart API, adjusted closes (the 12 stocks, TSM, ASML, SMH, SOXX, QQQ, SPY) | vendor: terms-restricted; derived statistics only | `python scripts/build_data.py yahoo` (cached under `data/raw/yahoo`) |
 | `edgar_earnings_releases`, `edgar_8k_filings` | SEC EDGAR (8-K Item 2.02 and all 8-Ks of ~50 semiconductor issuers) | open | built by the earnings-engine project (`HMD_FUNDALPHA_DB`); its README rebuilds it from EDGAR |
 | `edgar_bankruptcy_8k` | SEC EDGAR full-text search, every 8-K reporting Item 1.03 since 2004-08-23 | open | `python scripts/build_data.py edgar` (needs `SEC_USER_AGENT`, a contact string SEC asks automated clients to send; read at run time, never stored) |
 
@@ -37,8 +39,17 @@ source and licence class of each processed dataset it used (`data/manifest.json`
 * **Sector index (SEMI):** equal-weighted mean of the available daily returns of 25 semiconductor stocks, including
   firms later acquired or delisted, so the node has no survivorship bias.
 * **2025-2026 extension:** Yahoo adjusted closes for the same 12 stocks; SEMI = their equal-weighted mean; MKT = SPY.
+* **Yahoo-only mode (`HMD_DAILY_SOURCE=yahoo`, no WRDS):** the daily studies read `yahoo_daily_returns` for the whole
+  2000-2026 window, with SEMI = the mean of the 12 named stocks (not survivorship-free) and MKT = SPY, and write
+  records with the suffix `-YF`. Unset, or `crsp`, is the default; any other value stops with an error.
+* **Point-in-time universe (R2):** S&P 500 membership as of 2012-12-31 from the panel's dated membership table, one
+  series per PERMNO through its last CRSP day, so firms that were later delisted or merged keep their history.
+  Industry: Fama-French 48 from each security's SIC code in the panel (one code per security, not point in time).
 * **EDGAR:** acceptance times converted to US Eastern; weekend filings move to the next business day; bankruptcy
   filings deduplicated by accession number, sectors from SIC divisions.
+* **Storage:** processed datasets are Parquet files read with pyarrow (per symbol and day for ITCH; the seven ITCH
+  days take 184 MB in all), and the live layer records into SQLite. Every study reads whole columns of a few files,
+  so a query engine such as DuckDB would add a dependency without making anything faster; none is used.
 
 ## What the published results contain
 

@@ -1,0 +1,79 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-R4-TSM-DAILY",
+ "title": "TSMC in the daily network: NVIDIA, AMD, TSMC and SMH",
+ "question": "R4",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2000-2026",
+ "created_utc": "2026-12-22T13:21:36+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "preregistered": false,
+  "nodes": [
+   "NVDA",
+   "AMD",
+   "TSM",
+   "SMH"
+  ],
+  "event": "|r| > 2.5 sigma (EWMA 0.94, past data only)",
+  "window": "2000-2024 (Yahoo adjusted closes; TSM is a NYSE-listed ADR, not in the CRSP S&P 500 panel)",
+  "model": "4-dim discrete-time Hawkes, per-target decay, yearly baselines (as Q4-DAILY)",
+  "rule": "Holm-significant LR (6 links) + placebo p < 0.05 + asymmetry Wald p < 0.05 in favour",
+  "placebo": "1000 circular shifts of the source, default_rng(20261222)",
+  "oos": "network vs own-excitation-only model, both trained 2000-2012"
+ },
+ "metrics": {
+  "n_links": 6,
+  "n_significant_holm": 0,
+  "n_beating_placebo": 0,
+  "n_directional": 0,
+  "oos_test_gain_network_vs_own": -9.683171767927842,
+  "oos_test_t_network_vs_own": -2.3631682385992714,
+  "oos_fresh_gain_network_vs_own": -1.4714467255218722,
+  "oos_fresh_t_network_vs_own": -0.9709981000314604,
+  "spectral_radius": 0.15618471086557298,
+  "placebo_shifts": 1000
+ },
+ "verdict": "Daily large moves (|r| > 2.5 sigma) of NVIDIA, AMD, TSMC and SMH, 2000-2024: 0/6 TSMC links significant after Holm, 0/6 beat a 1000-shift placebo, 0/6 directional. Cross links out of sample: 2013-2024 t = -2.36, 2025-2026 t = -0.97.",
+ "notes": "Robustness study added on 2026-12-22 after a readiness review; not pre-registered. The rule below was fixed before the result was computed and the result is reported whatever it shows.",
+ "tables": [
+  "links.csv",
+  "branching_matrix.csv"
+ ],
+ "extra": {
+  "beta": [
+   0.03382987300738628,
+   0.1767337054713137,
+   0.5847948384840285,
+   0.08258981500748787
+  ],
+  "oos_network_vs_own": {
+   "test": {
+    "gain": -9.683171767927842,
+    "t": -2.3631682385992714,
+    "months": 144
+   },
+   "fresh": {
+    "gain": -1.4714467255218722,
+    "t": -0.9709981000314604,
+    "months": 23
+   }
+  }
+ }
+}

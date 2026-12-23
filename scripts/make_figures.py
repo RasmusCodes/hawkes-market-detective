@@ -19,9 +19,9 @@ import pandas as pd  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from hawkes_detective import decay, diagnostics, linear, simulate  # noqa: E402
+from hawkes_detective import decay, diagnostics, simulate  # noqa: E402
 from hawkes_detective import univariate as U  # noqa: E402
-from hawkes_detective.basis import PowerLawBasis, PowerLawLaplace  # noqa: E402
+from hawkes_detective.basis import PowerLawLaplace  # noqa: E402
 from hawkes_detective.kernels import ExpKernel, HistogramKernel, PowerLawKernel, SumExpKernel  # noqa: E402
 
 OUT = ROOT / "docs" / "figures"
@@ -391,11 +391,251 @@ def fig_live_online():
     save(fig, "10_live_online.png")
 
 
+def fig_multivariate():
+    """Chapter 6: a planted 3-node network, from one target's intensity to the estimated network and attribution."""
+    from hawkes_detective import multivariate as M
+    rng = np.random.default_rng(14)
+    names = ["A", "B", "C"]
+    cols = [ACC, ACC2, "#2563eb"]
+    mu = np.array([0.15, 0.10, 0.12])
+    G = np.array([[0.3, 0.0, 0.1], [0.4, 0.2, 0.0], [0.0, 0.3, 0.25]])     # row = target, column = source
+    beta, T = 1.2, 6000.0
+    s = simulate.simulate_multivariate_branching(mu, G, beta, T, rng, burn_in=200)
+    per = M.split_by_mark(s.times, s.marks, 3)
+    fit = M.fit_multivariate(per, T, names=names)
+    Gh = fit.model.branching_matrix
+    se = np.sqrt(np.sum(fit.se_theta ** 2, axis=2))         # NaN where the estimate sits on its zero bound
+    betas = [b.shape()["beta"] for b in fit.model.bases]
+    fig, ax = plt.subplots(2, 2, figsize=(10, 6.8))
+    # (a) target B's intensity built from its parts: lambda_B = mu_B + sum_e alpha_Be beta S^e_beta(t)
+    w0, w1 = 400.0, 445.0
+    grid = np.linspace(w0, w1, 1800)
+    parts = [np.full(grid.size, mu[1])] + [G[1, e] * beta * decay.decay_sums(per[e], grid, beta) for e in range(3)]
+    ax[0, 0].stackplot(grid, *parts, colors=[GREY] + cols, alpha=0.75,
+                       labels=["baseline mu_B", "from A (alpha_BA = 0.4)", "from B itself (0.2)", "from C (0)"])
+    for e in range(3):
+        x = per[e][(per[e] >= w0) & (per[e] < w1)]
+        ax[0, 0].plot(x, np.full(x.size, -0.12 - 0.12 * e), "|", color=cols[e], ms=7)
+    ax[0, 0].set(title="Target B's intensity, source by source (true parameters)", xlabel="time",
+                 ylabel="lambda_B(t)   |  events A, B, C")
+    ax[0, 0].legend(loc="upper left", fontsize=7, ncol=2)
+    # (b) one 1-D profile search per target
+    prof = np.array(fit.info["profile"]["loglik"])
+    bg = np.array(fit.info["profile"]["beta"])
+    for d in range(3):
+        ax[0, 1].semilogx(bg, prof[d] - prof[d].max(), "o-", ms=3, color=cols[d],
+                          label=f"target {names[d]}: beta = {betas[d]:.2f}")
+    ax[0, 1].axvline(beta, color=INK, lw=0.8, ls="--", label="true beta = 1.2")
+    ax[0, 1].set_xlim(0.05, 50)
+    ax[0, 1].set_ylim(-60, 5)
+    ax[0, 1].set(title="Profile log-likelihood of each target's decay", xlabel="beta (log scale)",
+                 ylabel="l_p(beta) - max")
+    ax[0, 1].legend(fontsize=7)
+    # (c) the estimated branching matrix with standard errors
+    ax[1, 0].imshow(Gh, cmap="Greens", vmin=0, vmax=0.6)
+    for d in range(3):
+        for e in range(3):
+            txt = f"{Gh[d, e]:.2f} \u00b1 {se[d, e]:.2f}" if np.isfinite(se[d, e]) else "0 (on bound)"
+            ax[1, 0].text(e, d, f"{txt}\ntrue {G[d, e]:.2f}", ha="center", va="center", fontsize=8, color=INK)
+    ax[1, 0].set_xticks(range(3), [f"source {n}" for n in names])
+    ax[1, 0].set_yticks(range(3), [f"target {n}" for n in names])
+    ax[1, 0].set_title(f"Estimated G \u00b1 SE: spectral radius {fit.model.spectral_radius:.2f} "
+                       f"(true {np.max(np.abs(np.linalg.eigvals(G))):.2f})")
+    # (d) E-step attribution: who triggered each target's events, estimated vs the simulation's true parents
+    keep = s.times > 20.0                       # parents before the window start are unknown to both
+    y = 0
+    labels = []
+    for d in range(3):
+        idx = np.flatnonzero(keep & (s.marks == d))
+        pm = np.where(s.parent[idx] >= 0, s.marks[np.clip(s.parent[idx], 0, None)], -1)
+        truth = [np.mean(pm == -1)] + [np.mean(pm == e) for e in range(3)]
+        q = s.times[idx]
+        contrib = [fit.model.bases[d].sums(per[e], q) @ fit.model.theta[d, e] for e in range(3)]
+        lam = fit.model.mu[d][0] + np.sum(contrib, axis=0)
+        est = [np.mean(fit.model.mu[d][0] / lam)] + [np.mean(c / lam) for c in contrib]
+        for row, vals in ((y, truth), (y + 0.8, est)):
+            left = 0.0
+            for j, v in enumerate(vals):
+                ax[1, 1].barh(row, v, left=left, height=0.7, color=([GREY] + cols)[j],
+                              label=(["immigrant (baseline)", "parent A", "parent B", "parent C"][j]
+                                     if d == 0 and row == y else None))
+                left += v
+        labels += [f"{names[d]}: true parents", f"{names[d]}: E-step"]
+        y += 2.2
+    ax[1, 1].set_yticks(np.concatenate([[k * 2.2, k * 2.2 + 0.8] for k in range(3)]), labels, fontsize=8)
+    ax[1, 1].invert_yaxis()
+    ax[1, 1].set(title="Share of each target's events by source of the trigger", xlabel="share of events")
+    ax[1, 1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4, fontsize=7)
+    save(fig, "12_multivariate.png")
+
+
+def fig_multivariate_numerics():
+    """Chapter 6: spectral radius near one, and two sources whose events coincide (collinear design columns)."""
+    from hawkes_detective import multivariate as M
+    from hawkes_detective.basis import ExpBasis
+    from hawkes_detective.baseline import ConstantBaseline
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.6))
+    G0 = np.array([[0.3, 0.0, 0.1], [0.4, 0.2, 0.0], [0.0, 0.3, 0.25]])
+    mu = np.array([0.15, 0.10, 0.12])
+    r0 = np.max(np.abs(np.linalg.eigvals(G0)))
+    rho = np.linspace(0.05, 0.99, 150)
+    amp = [np.linalg.solve(np.eye(3) - G0 * r / r0, mu).sum() / mu.sum() for r in rho]
+    cond = [np.linalg.cond(np.eye(3) - G0 * r / r0) for r in rho]
+    ax[0].semilogy(rho, amp, color=ACC, label="sum (I - G)^-1 mu / sum mu (mean rate / baseline)")
+    ax[0].semilogy(rho, 1 / (1 - rho), color=GREY, ls="--", label="1 / (1 - rho)")
+    ax[0].semilogy(rho, cond, color=ACC2, label="condition number of I - G")
+    ax[0].set(title="As rho(G) -> 1 rates explode and I - G turns singular", xlabel="spectral radius rho(G)")
+    ax[0].legend(fontsize=7)
+    rng = np.random.default_rng(15)
+    T, qs = 4000.0, [0.0, 0.25, 0.5, 0.75, 0.9, 0.97]
+    est, err, kappa = [], [], []
+    for q in qs:
+        a_ev = simulate.simulate_poisson(0.3, T, rng)                          # source A
+        pick = a_ev[rng.random(a_ev.size) < q]
+        copy = pick + rng.exponential(0.002, pick.size)                         # A' repeats A 2 ms later ...
+        a2 = np.sort(np.concatenate([copy, simulate.simulate_poisson(0.3 * (1 - q), T, rng)]))  # ... same rate
+        kids = np.repeat(a_ev, rng.poisson(0.5, a_ev.size))                     # target: excited by A only
+        b_ev = np.sort(np.concatenate([kids + rng.exponential(1.0, kids.size), simulate.simulate_poisson(0.1, T, rng)]))
+        b_ev = b_ev[b_ev < T]
+        per = [a_ev, a2, b_ev]
+        f = M.fit_multivariate(per, T, decay="fixed", shape={"beta": 1.0})
+        est.append(f.model.branching_matrix[2, :2])
+        err.append(np.sqrt(np.nansum(f.se_theta[2, :2] ** 2, axis=1)))
+        X, c = M._design_target(per, 2, 0.0, T, ConstantBaseline(), ExpBasis(1.0))
+        th = np.concatenate([f.model.mu[2], f.model.theta[2].ravel()])
+        lam = X @ th
+        info = X.T @ (X / lam[:, None] ** 2)
+        kappa.append(np.linalg.cond(info))
+    est, err = np.array(est), np.array(err)
+    x = np.arange(len(qs))
+    ax[1].errorbar(x - 0.06, est[:, 0], yerr=2 * err[:, 0], fmt="o", color=ACC, capsize=3,
+                   label="alpha from A (true 0.5)")
+    ax[1].errorbar(x + 0.06, est[:, 1], yerr=2 * err[:, 1], fmt="s", color=RED, capsize=3,
+                   label="alpha from A' (true 0)")
+    ax[1].axhline(0.5, color=ACC, lw=0.6, ls=":")
+    ax[1].axhline(0.0, color=RED, lw=0.6, ls=":")
+    ax[1].set_xticks(x, [f"{q:g}" for q in qs])
+    ax[1].set(title="A' copies a share q of A's events 2 ms later: who excites?",
+              xlabel="share q of A's events that A' repeats", ylabel="estimate +/- 2 SE")
+    ax2 = ax[1].twinx()
+    ax2.semilogy(x, kappa, color=GREY, lw=1, marker=".", label="condition number of the information matrix")
+    ax2.set_ylabel("condition number", color=GREY)
+    h1, l1 = ax[1].get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax[1].legend(h1 + h2, l1 + l2, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
+    save(fig, "13_multivariate_numerics.png")
+
+
+def fig_discrete_time():
+    """Chapter 7: the geometric filter step by step, the discretised kernel, and the same-day common-shock trap."""
+    from hawkes_detective.discrete import geometric_features
+    rng = np.random.default_rng(16)
+    b = 0.7
+    a = np.exp(-b)
+    mu = np.array([0.08, 0.05])
+    A = np.array([[0.3, 0.0], [0.4, 0.1]])                  # row = target: series 2 is excited by series 1
+    n = 400
+    N, F, lam = np.zeros((n, 2)), np.zeros((n, 2)), np.zeros((n, 2))
+    for t in range(n):
+        if t:
+            F[t] = a * F[t - 1] + (1 - a) * N[t - 1]          # the recursion of eq. (7.1)
+        lam[t] = mu + A @ F[t]
+        N[t] = rng.poisson(lam[t])
+    assert np.allclose(geometric_features(N, b), F)          # the library's lfilter gives the same filter
+    fig, ax = plt.subplots(1, 3, figsize=(11, 3.3), gridspec_kw={"width_ratios": [2.2, 1, 1]})
+    d0, d1 = 120, 260
+    days = np.arange(d0, d1)
+    ax[0].stackplot(days, np.full(days.size, mu[1]), A[1, 0] * F[d0:d1, 0], A[1, 1] * F[d0:d1, 1],
+                    colors=[GREY, ACC, ACC2], alpha=0.75, step="post",
+                    labels=["mu_2", "alpha_21 F_1[t] (from series 1)", "alpha_22 F_2[t] (own past)"])
+    for d, (col, off) in enumerate(((ACC, -0.06), (ACC2, -0.12))):
+        hit = days[N[d0:d1, d] > 0]
+        ax[0].plot(hit, np.full(hit.size, off), "|", color=col, ms=8)
+    ax[0].set(title="Series 2's daily intensity: only earlier days enter,\nthrough F[t] = a F[t-1] + (1-a) N[t-1]",
+              xlabel="day (ticks: days with events of series 1 and 2)", ylabel="lambda_2[t]")
+    ax[0].legend(loc="upper left", fontsize=7)
+    k = np.arange(1, 11)
+    ax[1].bar(k, (1 - a) * a ** (k - 1), color=ACC, alpha=0.6, label="g(k) = (1 - a) a^(k-1)")
+    ax[1].plot(k, np.exp(-b * (k - 1)) - np.exp(-b * k), "o", color=RED, ms=4,
+               label="integral of b e^(-b s) over day k")
+    ax[1].set(title=f"Geometric kernel\n(b = {b}, a = e^-b)", xlabel="lag k (days)")
+    ax[1].legend(fontsize=7)
+    r = _load_result("HMD-S3-TIES")
+    if r is not None:
+        m = r["metrics"]
+        vals = [m["continuous_jitter_alpha_ab"], m["continuous_jitter_alpha_ba"], m["discrete_alpha_ab"],
+                m["discrete_alpha_ba"]]
+        ax[2].bar(range(4), vals, color=[RED, RED, ACC, ACC])
+        ax[2].set_xticks(range(4), ["cont.\nA->B", "cont.\nB->A", "discr.\nA->B", "discr.\nB->A"])
+        ax[2].set(title=f"Common shocks only (HMD-S3):\nsame-day ratio {m['cooccurrence_ratio']:.1f}",
+                  ylabel="estimated lagged excitation")
+    save(fig, "14_discrete_time.png")
+
+
+def fig_forecast():
+    """Chapter 9: expected intensity and counts after a burst (closed form vs Monte Carlo), next-event type."""
+    from hawkes_detective import forecast as Fc
+    rng = np.random.default_rng(17)
+    mu, alpha, beta, lam0, h = 0.5, 0.6, 2.0, 4.0, 6.0
+    x0 = lam0 - mu                                         # excitation carried at the forecast origin
+    s = np.linspace(0, h, 121)
+    k = ExpKernel(alpha, beta)
+    n_mc = 3000
+    lam_mc, cnt_mc = np.zeros((n_mc, s.size)), np.zeros((n_mc, s.size))
+    for i in range(n_mc):
+        ev = simulate.simulate_hawkes_thinning(mu, k, h, rng, baseline_fn=lambda u: mu + x0 * np.exp(-beta * u),
+                                               baseline_max=mu + x0)
+        lam_mc[i] = mu + x0 * np.exp(-beta * s) + alpha * beta * decay.decay_sums(ev, s, beta)
+        cnt_mc[i] = np.searchsorted(ev, s, side="right")
+    m_inf = mu / (1 - alpha)
+    fig, ax = plt.subplots(1, 3, figsize=(11, 3.3))
+    mm, sd = lam_mc.mean(0), lam_mc.std(0) / np.sqrt(n_mc)
+    ax[0].fill_between(s, mm - 2 * sd, mm + 2 * sd, color=ACC, alpha=0.25, lw=0, label=f"Monte Carlo mean +/- 2 SE ({n_mc} paths)")
+    ax[0].plot(s, np.ravel(Fc.expected_intensity_exp(lam0, mu, alpha, beta, s)), color=ACC, lw=1.5,
+               label="m(s): decays at beta (1 - alpha)")
+    ax[0].plot(s, mu + x0 * np.exp(-beta * s), color=GREY, ls="--", label="if no new events: decays at beta")
+    ax[0].axhline(m_inf, color=INK, lw=0.7, ls=":", label="m_inf = mu / (1 - alpha)")
+    ax[0].set(title="Expected intensity after a burst (lambda = 4)", xlabel="horizon s", ylabel="E[lambda(t+s)]")
+    ax[0].legend(fontsize=7)
+    cm, cs = cnt_mc.mean(0), cnt_mc.std(0) / np.sqrt(n_mc)
+    ax[1].fill_between(s, cm - 2 * cs, cm + 2 * cs, color=ACC, alpha=0.25, lw=0, label="Monte Carlo +/- 2 SE")
+    ax[1].plot(s, Fc.expected_count_exp(lam0, mu, alpha, beta, s), color=ACC, lw=1.5, label="closed form")
+    ax[1].plot(s, m_inf * s, color=GREY, ls="--", label="stationary rate only")
+    ax[1].set(title="Expected number of events in (t, t+h]", xlabel="horizon h", ylabel="E[N(t, t+h)]")
+    ax[1].legend(fontsize=7)
+    # next event: up or down? Millisecond kernels (beta = 1000/s), baselines 1/s each; after an up move the
+    # up intensity carries excitation E = c beta (c = expected number of up events still to be triggered)
+    bk = 1000.0
+    c = np.linspace(0, 3, 61)
+    exact = Fc.next_mark_probability_exp([1.0, 1.0], np.column_stack([c * bk, np.zeros_like(c)]), [bk, bk])[:, 0]
+    ratio = (1 + c * bk) / (2 + c * bk)
+    grid = np.concatenate([[0.0], np.logspace(-7, 2, 4000)])
+    mc = []
+    for cc in c[::6]:
+        e = rng.exponential(size=20000)                     # first up arrival: Lambda_up(s) = s + cc (1 - e^{-bk s})
+        t_up = np.interp(e, grid + cc * -np.expm1(-bk * grid), grid)
+        t_dn = rng.exponential(1.0, 20000)
+        mc.append(np.mean(t_up < t_dn))
+    ax[2].plot(c, ratio, color=RED, ls="--", label="intensity ratio just after the move")
+    ax[2].plot(c, exact, color=ACC, lw=1.5, label="exact: integral over the waiting time")
+    ax[2].plot(c[::6], mc, "o", color=INK, ms=3, label="simulation (20,000 draws)")
+    ax[2].set(title="P(next move is up), 1 ms kernels", xlabel="excitation left after the move (expected events)",
+              ylabel="probability")
+    ax[2].legend(fontsize=7, loc="lower right")
+    save(fig, "15_forecast.png")
+
+
+FIGURES = (fig_poisson, fig_thinning, fig_intensity_and_recursion, fig_branching, fig_kernels_and_laplace,
+           fig_estimation, fig_em_responsibilities, fig_ogata, fig_residuals, fig_real_branching, fig_real_baseline,
+           fig_live_online, fig_cover, fig_multivariate, fig_multivariate_numerics, fig_discrete_time, fig_forecast)
+
+
 def main():
-    for f in (fig_poisson, fig_thinning, fig_intensity_and_recursion, fig_branching, fig_kernels_and_laplace,
-              fig_estimation, fig_em_responsibilities, fig_ogata, fig_residuals, fig_real_branching, fig_real_baseline,
-              fig_live_online, fig_cover):
-        f()
+    """All figures, or only those named: python scripts/make_figures.py fig_forecast fig_discrete_time"""
+    chosen = sys.argv[1:]
+    for f in FIGURES:
+        if not chosen or f.__name__ in chosen:
+            f()
 
 
 if __name__ == "__main__":

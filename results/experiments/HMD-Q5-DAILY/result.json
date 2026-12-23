@@ -7,10 +7,10 @@
  "oos": true,
  "costs": "not applicable",
  "period": "2025-2026",
- "created_utc": "2026-12-06T03:21:40+00:00",
+ "created_utc": "2026-12-22T09:40:55+00:00",
  "package_version": "1.0.0",
  "model_version": "hmd-engine-1.0.0",
- "git_commit": "03acdc7",
+ "git_commit": "d600828",
  "data": [
   {
    "dataset": "crsp_daily_returns",
@@ -40,8 +40,8 @@
  },
  "metrics": {
   "share_positive_fresh_gain": 0.42857142857142855,
-  "pooled_fresh_t": 1.420806863447415,
-  "share_positive_fresh_gain_H0_vs_P0": 0.5,
+  "pooled_fresh_t": 1.4208068726286884,
+  "share_positive_fresh_gain_H0_vs_P0": 0.42857142857142855,
   "n_test_alpha_ci_above_0": 1,
   "supported": false
  },

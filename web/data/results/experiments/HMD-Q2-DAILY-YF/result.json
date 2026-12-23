@@ -1,0 +1,44 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q2-DAILY-YF",
+ "title": "Stability of self-excitation across 5-year windows (2000-2024) (Yahoo-only mode)",
+ "question": "Q2",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2000-2024",
+ "created_utc": "2026-12-22T13:28:01+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "data_source": "yahoo (HMD_DAILY_SOURCE=yahoo)",
+  "windows": "1990-94 ... 2020-24 (windows with >250 valid days)",
+  "baseline": "per calendar year",
+  "test": "LR of common (alpha, beta), chi2(2 x (windows - 1))"
+ },
+ "metrics": {
+  "n_series": 14,
+  "n_equality_rejected_1pct": 0,
+  "n_min_alpha_above_0p1": 0,
+  "median_alpha_cv": 1.4939301650580197
+ },
+ "verdict": "Equal self-excitation across 5-year windows rejected at 1% for 0/14 series; the branching ratio exceeds 0.1 in every window for 0/14.",
+ "notes": "Yahoo-only mode (HMD_DAILY_SOURCE=yahoo): the functional alternative for users without WRDS/CRSP access. Adjusted closes of today's listed tickers from 2000, so the sector index SEMI is the 12 named stocks (no delisted firms: survivorship bias) and MKT is the SPY ETF. The records without the -YF suffix, on CRSP, are the pre-registered results.",
+ "tables": [
+  "by_series.csv",
+  "by_window.csv"
+ ]
+}

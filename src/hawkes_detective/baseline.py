@@ -9,7 +9,8 @@ over [T0, T1], and cumulative(t, T0) = integral from T0 to t (for the compensato
 
 Getting the baseline right is not cosmetic. A Hawkes model with a *constant* baseline fitted to data whose
 background rate varies (the intraday U-shape of trading, earnings seasons, recessions) attributes the slow
-variation to self-excitation and overstates the branching ratio. Experiment H6 measures this on real data.
+variation to self-excitation and overstates the branching ratio. Experiments HMD-X1-BASELINE (real trades),
+HMD-X1-BASELINE-DAYS (seven days) and HMD-S2-BASELINE (synthetic, known answer) measure this.
 """
 from __future__ import annotations
 

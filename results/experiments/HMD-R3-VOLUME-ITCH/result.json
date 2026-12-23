@@ -1,0 +1,133 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-R3-VOLUME-ITCH",
+ "title": "Unusual share volume in the next minute: event intensity vs volume EWMA",
+ "question": "R3",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+ "created_utc": "2026-12-22T13:18:38+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "itch_20190130_nasdaq_trades",
+   "file": "20190130_nasdaq_trades.parquet",
+   "sha256": "f95d8890aa05e50b7e270ee73f56c4ae5ff9f9d216b9e58c997f199ac5ae87a5",
+   "rows": 485562,
+   "source": "01302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:07+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190327_nasdaq_trades",
+   "file": "20190327_nasdaq_trades.parquet",
+   "sha256": "b73d0e8c642793c772384b15a76b74cda7d9a948b5383e8b90747500d436c5c8",
+   "rows": 376282,
+   "source": "03272019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:14+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-03-27; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190730_nasdaq_trades",
+   "file": "20190730_nasdaq_trades.parquet",
+   "sha256": "477c24b7a0f47e13a201dafb7f049de4148c2866296e88bda91ac2cdc8c707ea",
+   "rows": 245842,
+   "source": "07302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:28+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-07-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190830_nasdaq_trades",
+   "file": "20190830_nasdaq_trades.parquet",
+   "sha256": "d3a26a6699508469b5f6aba7283d78f86707a22f15eab5953eaa4f2e8982c0fa",
+   "rows": 294770,
+   "source": "08302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:48+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-08-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191030_nasdaq_trades",
+   "file": "20191030_nasdaq_trades.parquet",
+   "sha256": "d7c47cf2a66cf4f6642d723055d2e3bea00b34675f212eefaaba972803e7e41d",
+   "rows": 300730,
+   "source": "10302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:03+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-10-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191230_nasdaq_trades",
+   "file": "20191230_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:18+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20200130_nasdaq_trades",
+   "file": "20200130_nasdaq_trades.parquet",
+   "sha256": "4b2585381efdc69f5d3f81b74cda25f3ef37f9d78a3bd031b7fb2c3e9464a4be",
+   "rows": 463545,
+   "source": "01302020.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:26+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2020-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  }
+ ],
+ "parameters": {
+  "preregistered": false,
+  "outcome": "shares traded in [g, g + 60 s), g on a 10-s grid over 13:00-16:00",
+  "unusual": "above the 90th percentile of the same quantity over 09:30-13:00 that day",
+  "predictors": {
+   "hawkes": "multi-scale Hawkes expected trade count (morning fit, frozen)",
+   "hawkes_x_size": "multi-scale Hawkes expected trade count x EWMA shares per trade",
+   "ewma_shares": "EWMA of share volume (half-life 60 s)",
+   "ewma_count": "EWMA of trade counts (half-life 60 s)"
+  },
+  "hawkes": "decays 1 ms, 30 ms, 1 s, 30 s; constant baseline; fitted 09:30-13:00 and frozen",
+  "information": "every predictor uses trades before g only",
+  "days": [
+   "2019-01-30",
+   "2019-03-27",
+   "2019-07-30",
+   "2019-08-30",
+   "2019-10-30",
+   "2019-12-30",
+   "2020-01-30"
+  ]
+ },
+ "metrics": {
+  "n_symbol_days": 161,
+  "n_dropped": 0,
+  "median_spearman_hawkes": 0.3902494959053707,
+  "median_auc_hawkes": 0.8116533207724917,
+  "median_spearman_hawkes_x_size": 0.3570853071957462,
+  "median_auc_hawkes_x_size": 0.8045400171956189,
+  "median_spearman_ewma_shares": 0.45280009693545686,
+  "median_auc_ewma_shares": 0.8436824580875051,
+  "median_spearman_ewma_count": 0.43950261658441037,
+  "median_auc_ewma_count": 0.8318194561255957,
+  "n_hawkes_x_size_beats_ewma_shares_spearman": 14,
+  "n_hawkes_x_size_beats_ewma_shares_auc": 22,
+  "n_hawkes_beats_ewma_count_spearman": 13,
+  "sign_test_p_hawkes_x_size_vs_ewma_shares": 1.0,
+  "n_days_majority_hawkes_x_size_better": 0
+ },
+ "verdict": "Next-minute share volume, 13:00-16:00 on seven days (161 symbol-days): rank correlation 0.36 for the Hawkes trade-count forecast times recent trade size, 0.45 for an EWMA of share volume (median); Hawkes better on 14/161 symbol-days (sign test p = 1, symbol-days on one day are not independent). Unusual-volume minutes (above the morning's 90th percentile): AUC 0.80 vs 0.84.",
+ "notes": "Robustness study added on 2026-12-22 after a readiness review; not pre-registered. The rule below was fixed before the result was computed and the result is reported whatever it shows.",
+ "tables": [
+  "by_day_symbol.csv",
+  "by_predictor.csv",
+  "by_day.csv",
+  "dropped.csv"
+ ]
+}

@@ -9,7 +9,7 @@ tags: [market microstructure, point processes, contagion, forecasting, python, j
 category: Market simulators and trading research
 status: done
 period: Dec 2026
-stack: [Python, NumPy, SciPy, JavaScript]
+stack: [Python, NumPy, SciPy, JavaScript, TypeScript, React]
 highlights:
   - {label: "Trade series where clustering beats Poisson out of sample", value: "23 of 23 symbols, on all 7 days"}
   - {label: "Share of trades triggered by earlier trades", value: "about 0.44, within ~0.3 ms"}
@@ -29,11 +29,11 @@ cover_alt: The intensity of a simulated Hawkes process spiking after each event 
 
 Markets are full of events that seem to arrive in bursts: trades, quote changes, large price moves, filings, bankruptcies. A Hawkes process is the standard model for that idea: every event raises the probability of the next one for a while. I implemented the statistics from scratch (likelihood, estimation, simulation, goodness of fit, networks of mutually exciting series) and checked it against the `tick` library, then asked five questions about real data. The questions, splits and decision rules were committed before any model touched real data, and six more trading days were added later under an addendum written before those days were opened. A live layer runs the same model on exchange feeds as trades arrive.
 
-The terminal below runs in your browser. Simulate a Hawkes process and watch its family tree form, fit it by maximum likelihood and EM on the spot, then look at what the models found in Nasdaq trades, daily semiconductor moves, SEC filings and a recorded live session. Everything on the Simulator, Estimation and Math tabs is computed live by a JavaScript port of the Python engine that is checked against Python's numbers.
+The terminal below runs in your browser. Simulate a Hawkes process and watch its family tree form, fit it by maximum likelihood and EM on the spot, then look at what the models found in Nasdaq trades, daily semiconductor moves, SEC filings and a recorded live session. Everything on the Simulator, Estimation and Math tabs is computed live by a TypeScript port of the Python engine that is checked against Python's numbers.
 
 <div id="hmd-app" class="hmd-breakout"></div>
-<link rel="stylesheet" href="/apps/hawkes-detective/app/hmd.css?v=111529ed64">
-<script type="module" src="/apps/hawkes-detective/app/main.js?v=111529ed64"></script>
+<link rel="stylesheet" href="/apps/hawkes-detective/app/hmd.css?v=369685ec5d">
+<script type="module" src="/apps/hawkes-detective/app/hmd.js?v=369685ec5d"></script>
 
 ## What I found
 
@@ -47,9 +47,9 @@ The terminal below runs in your browser. Simulate a Hawkes process and watch its
 | Directional or merely correlated? | Daily: correlated. Milliseconds: ETF trades lead their large constituents, on most of the seven days |
 | Does it survive out of sample? | On another exchange (Nasdaq BX) and from one sample day to the next, yes; in fresh 2025-26 daily data, no |
 
-**At daily frequency the semiconductor complex moves together, not in sequence.** Large daily moves of 12 chip stocks, a survivorship-free sector index and the market co-occur on the same day 6.9 times more often than chance, but only one of 182 lagged links survives multiple-testing correction, and a model with cross-links forecasts worse out of sample than one without. An NVDA shock does not ripple through suppliers and competitors over the following days; it hits them the same day.
+**At daily frequency the semiconductor complex moves together, not in sequence.** Large daily moves of 12 chip stocks, a survivorship-free sector index and the market co-occur on the same day 6.9 times more often than chance, but only one of 182 lagged links survives multiple-testing correction, and a model with cross-links forecasts worse out of sample than one without. An NVDA shock does not ripple through suppliers and competitors over the following days; it hits them the same day. Its main supplier, TSMC, added later as a robustness check, shows no daily link either.
 
-**At millisecond speed, ETFs lead.** Trading in SMH and QQQ excites trading in NVDA more than the reverse, and QQQ leads SPY, with the asymmetry and a placebo test separating real lead-lag from shared busyness. The three links held on at least five of the six later days, with a placebo of 1,000 shifts instead of 20, and NVDA turned out to lead AMD on five of them. The effects are small: one SMH trade triggers about 0.02 NVDA trades.
+**At millisecond speed, ETFs lead.** Trading in SMH and QQQ excites trading in NVDA more than the reverse, and QQQ leads SPY, with the asymmetry and a placebo test separating real lead-lag from shared busyness. The three links held on at least five of the six later days, with a placebo of 1,000 shifts instead of 20, and NVDA turned out to lead AMD on five of them, as did TSMC's US-listed shares in the later robustness check. The effects are small: one SMH trade triggers about 0.02 NVDA trades.
 
 **Calendars and repeat filers masquerade as contagion.** Earnings releases look strongly self-exciting until the reporting calendar is modelled. Bankruptcy filings cluster because the same company files again (plan confirmation, emergence); counting each company once, cross-firm and cross-sector excitation disappears.
 
@@ -59,10 +59,10 @@ The terminal below runs in your browser. Simulate a Hawkes process and watch its
 
 ## Data and its limits
 
-The intraday results rest on seven sample trading days from 2019-2020 (the original questions on one quiet, holiday-season day) and on Nasdaq's own order book rather than the consolidated tape. The live result is one exploratory two-hour session. Daily returns come from CRSP (through WRDS) to 2024 and Yahoo Finance for 2025-26; the named stocks are today's large semiconductor companies, while the sector index includes firms that were later acquired or delisted. Exchange and vendor data are not redistributed: the terminal ships fitted parameters, test statistics and aggregates only, plus open SEC data.
+The intraday results rest on seven sample trading days from 2019-2020 (the original questions on one quiet, holiday-season day) and on Nasdaq's own order book rather than the consolidated tape. The live result is one exploratory two-hour session. Daily returns come from CRSP (through WRDS) to 2024 and Yahoo Finance for 2025-26; the named stocks are today's large semiconductor companies, while the sector index includes firms that were later acquired or delisted. A later robustness check repeated the daily test on every S&P 500 member at the end of 2012, including the 114 that were later delisted or merged, with the same answer: after multiple-testing correction, self-excitation beat a Poisson model out of sample for none of them (one apparent exception came from a stock with no large move in the last training year, whose Poisson rate was zero). Four such checks were added after the main results were known and are labelled as not pre-registered. Without a WRDS licence, the daily studies also run on Yahoo prices alone and reach the same conclusions. Exchange and vendor data are not redistributed: the terminal ships fitted parameters, test statistics and aggregates only, plus open SEC data.
 
 ## How it's built
 
-A Python package (point-process engine, estimators, simulators, diagnostics, network and causality tests, a streaming Nasdaq ITCH reader and a live layer) with 96 tests, including frozen comparisons with the `tick` library and checks against SciPy, statsmodels and scikit-learn; 34 machine-readable experiment records with data provenance; a ten-chapter tutorial deriving every algorithm; and a vanilla-JavaScript terminal with its own engine, checked against values computed in Python.
+A Python package (point-process engine, estimators, simulators, diagnostics, network and causality tests, a streaming Nasdaq ITCH reader and a live layer) with 112 tests, including frozen comparisons with the `tick` library and checks against SciPy, statsmodels and scikit-learn; 47 machine-readable experiment records with data provenance; a ten-chapter tutorial deriving every algorithm; and a React and TypeScript terminal with its own engine, checked against values computed in Python.
 
 The live layer keeps the model's state in a few numbers per stream, so each trade updates the intensity in constant time. It refits the model in the background every 15 minutes, scores every five-minute block only with parameters fitted before it began, and records trades, fits and alerts in a local SQLite store, with a small web API on top. A separate daily job applies a model frozen on 2000-2012 to the latest semiconductor closes. Both are exploratory monitors, not trading signals.

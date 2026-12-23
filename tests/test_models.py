@@ -266,6 +266,24 @@ def test_newey_west_matches_statsmodels():
     assert abs(nw["t"] - float(ols.tvalues[0])) < 1e-8
 
 
+def test_zero_excitation_fit_is_scored_as_its_poisson_counterpart():
+    # Evenly spaced daily events cannot self-excite, so the fitted branching ratio sits on zero. The optimiser's
+    # last digits must not turn into a "significant" difference between two identical models (it gave t = -5).
+    import pandas as pd
+    from hawkes_detective.research import daily_studies as Dd
+    dates = pd.bdate_range("2000-01-03", periods=3000)
+    N1 = np.zeros((3000, 1), dtype=int)
+    N1[5::37, 0] = 1
+    V1 = np.ones((3000, 1), dtype=bool)
+    years = dates.year.to_numpy()
+    fits = Dd._four_models(N1, V1, years, (0, 2000))
+    assert float(fits["H0"].alpha.max()) <= Dd.ALPHA_ZERO and float(fits["H1"].alpha.max()) <= Dd.ALPHA_ZERO
+    o = Dd._oos(fits, N1, V1, years, (2000, 3000), dates)
+    assert np.array_equal(o["H0"], o["P0"]) and np.array_equal(o["H1"], o["P1"])
+    nw = diagnostics.newey_west_tstat(o["H1"] - o["P1"])
+    assert nw["t"] == 0.0 and nw.get("identical") is True
+
+
 def test_boundary_lr_mixture():
     # simulate the null: LR for one boundary parameter is 0.5 chi2_0 + 0.5 chi2_1
     assert abs(inference.lr_test_boundary(1.0 + 1.92, 1.0)["p_value"] - 0.5 * stats.chi2.sf(3.84, 1)) < 1e-12

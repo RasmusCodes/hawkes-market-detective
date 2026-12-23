@@ -32,6 +32,23 @@ piecewise-constant baseline per calendar year (out of sample, the last training 
 forward, which uses no future information); the reported log-likelihood includes $-\log N!$ so Poisson and Hawkes
 models compare correctly.
 
+**Step by step (Figure 14, left and middle).** A two-series model with $b = 0.7$ ($a = e^{-0.7} \approx 0.50$),
+$\mu = (0.08, 0.05)$, $\alpha_{11} = 0.3$, $\alpha_{21} = 0.4$, $\alpha_{22} = 0.1$, simulated day by day: compute
+$F[t]$ from yesterday's filter and yesterday's counts, form $\lambda[t] = \mu + AF[t]$, draw
+$N[t] \sim \text{Poisson}(\lambda[t])$. The left panel stacks series 2's intensity from its parts: the baseline, the
+contribution of series 1's past ($\alpha_{21}F_1[t]$) and its own past ($\alpha_{22}F_2[t]$). A day with an event
+in series 1 lifts series 2 only from the *next* day on, by $\alpha_{21}(1 - a) = 0.20$, and the lift then shrinks
+by the factor $a \approx 0.5$ each day. The script checks that this loop and the library's `lfilter` give the same $F$ to rounding error. The middle
+panel shows why $g(k)$ is the natural daily kernel: it is exactly the mass that the continuous kernel
+$b e^{-bs}$ puts on day $k$, $\int_{k-1}^{k} b e^{-bs}ds = (1 - a)a^{k-1}$.
+
+**The common-shock trap, measured (right).** Experiment HMD-S3 simulates two series linked only by same-day common
+shocks. A continuous-time model fed jittered timestamps finds lagged excitation of 0.19 and 0.22 in the two
+directions; the discrete-time model finds 0.00 and 0.05, and the same-day co-occurrence ratio of 9.0 carries the
+dependence instead.
+
+![Discrete-time model](../figures/14_discrete_time.png)
+
 ## Measuring what the model leaves out: same-day co-occurrence
 
 Same-day dependence is reported separately:

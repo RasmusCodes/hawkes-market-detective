@@ -11,14 +11,15 @@
   "repository": "https://github.com/RasmusCodes/hawkes-market-detective",
   "homepage": "https://rasmuscodes.github.io/projects/hawkes-detective/",
   "demo": "https://rasmuscodes.github.io/apps/hawkes-detective/",
-  "language": ["Python", "JavaScript"],
+  "language": ["Python", "TypeScript"],
   "requires_central_platform": false,
   "entrypoints": {
     "cli": "hawkes-detective (simulate | fit | results | serve | live run | live replay | live synthetic | live daily | live status)",
     "api": "hawkes-detective serve -> http://127.0.0.1:8823/api (docs/API.md)",
     "live": "hawkes-detective live run --serve -> live endpoints /api/live/* and the terminal's Live tab (docs/LIVE.md)",
-    "terminal": "web/index.html (static; served at / by the API)",
-    "research": "python scripts/run_research.py itch itch-network itch-days daily edgar synthetic daily-model"
+    "terminal": "web/index.html (static; served at / by the API); React + TypeScript sources in web/src, built by python scripts/build_web.py",
+    "research": "python scripts/run_research.py itch itch-network m-validate itch-days daily daily-model edgar synthetic robustness",
+    "research_without_wrds": "HMD_DAILY_SOURCE=yahoo python scripts/run_research.py daily (records with the suffix -YF)"
   },
   "outputs": {
     "experiment_index": "results/index.json",
@@ -41,6 +42,8 @@
     {"id": "itch_days", "source": "Nasdaq and BX ITCH 5.0 samples, 6 more days (2019-01-30 to 2020-01-30)", "licence": "exchange_sample", "committed": "derived statistics only"},
     {"id": "live_crypto_trades", "source": "Coinbase Exchange and Kraken public WebSocket trade feeds (no API key)", "licence": "exchange_feed", "committed": "aggregates only"},
     {"id": "crsp_daily_returns", "source": "CRSP daily stock file via WRDS", "licence": "vendor", "committed": "derived statistics only"},
+    {"id": "crsp_daily_volume", "source": "CRSP daily stock file via WRDS (share volume, 12 stocks)", "licence": "vendor", "committed": "derived statistics only"},
+    {"id": "crsp_pit_sp500_2012", "source": "CRSP daily returns of the 500 S&P 500 members on 2012-12-31 (point in time, later exits included)", "licence": "vendor", "committed": "derived statistics only"},
     {"id": "yahoo_daily_returns", "source": "Yahoo Finance chart API", "licence": "vendor", "committed": "derived statistics only"},
     {"id": "edgar_earnings_releases", "source": "SEC EDGAR 8-K Item 2.02", "licence": "open", "committed": "derived statistics"},
     {"id": "edgar_8k_filings", "source": "SEC EDGAR submissions", "licence": "open", "committed": "derived statistics"},
@@ -54,7 +57,9 @@
     {"id": "Q4", "question": "Are relationships directional or merely correlated?", "experiments": ["HMD-Q4-DAILY", "HMD-Q4-ITCH"]},
     {"id": "Q5", "question": "Does event clustering survive out-of-sample testing?", "experiments": ["HMD-Q5-ITCH-BX", "HMD-Q5-DAILY"]},
     {"id": "M1-M7", "question": "Addendum: do the intraday results hold on six more trading days, with a 1,000-shift placebo?", "experiments": ["HMD-M1-ITCH-TRADES", "HMD-M1-ITCH-MID", "HMD-M2-ITCH-DAYS", "HMD-M3-ITCH-DAYS", "HMD-M4-ITCH-DAYS", "HMD-M5-ITCH-BX-DAYS", "HMD-M6-PLACEBO", "HMD-M7-ITCH-TRANSFER"]},
-    {"id": "L1", "question": "Exploratory: does the model hold on live data, and are its alerts informative?", "experiments": ["HMD-L1-LIVE-CRYPTO"]}
+    {"id": "L1", "question": "Exploratory: does the model hold on live data, and are its alerts informative?", "experiments": ["HMD-L1-LIVE-CRYPTO"]},
+    {"id": "R1-R4", "question": "Robustness (not pre-registered): fully frozen intraday baselines, a point-in-time daily universe, unusual volume in shares, NVIDIA and TSMC", "experiments": ["HMD-R1-FROZEN-BASELINE", "HMD-R2-PIT-UNIVERSE", "HMD-R3-VOLUME-ITCH", "HMD-R3-VOLUME-DAILY", "HMD-R4-TSM-ITCH", "HMD-R4-TSM-DAILY"]},
+    {"id": "YF", "question": "The daily studies on Yahoo closes only (no WRDS; not survivorship-free)", "experiments": ["HMD-Q1-DAILY-YF", "HMD-Q2-DAILY-YF", "HMD-Q3-DAILY-YF", "HMD-Q4-DAILY-YF", "HMD-Q5-DAILY-YF", "HMD-X2-DIRECTION-DAILY-YF", "HMD-X3-ALERTS-DAILY-YF"]}
   ],
   "methods": ["homogeneous and inhomogeneous Poisson MLE", "exponential, sum-of-exponentials, power-law and histogram Hawkes kernels", "concave profile likelihood with projected Newton", "EM (branching structure)", "Ogata thinning and cluster simulation", "multivariate Hawkes networks", "pooled across-day likelihood-ratio tests", "discrete-time Hawkes (INGARCH) for daily data", "time-rescaling diagnostics", "boundary likelihood-ratio tests", "placebo shift tests (1,000 shifts, fixed target decay)", "Newey-West Diebold-Mariano comparisons", "O(K) streaming intensity and compensator", "prequential (out-of-sample) block scoring", "exact event-by-event simulation (Dassios-Zhao)"],
   "preregistration": {"document": "docs/PREREGISTRATION.md", "commit": "9cc3682", "addendum": {"document": "docs/PREREGISTRATION_ADDENDUM_1.md", "commit": "a11ac55"}},

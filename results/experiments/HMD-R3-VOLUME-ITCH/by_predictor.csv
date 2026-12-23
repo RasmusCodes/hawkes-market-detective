@@ -1,0 +1,5 @@
+predictor,description,median_spearman,median_auc
+hawkes,"multi-scale Hawkes expected trade count (morning fit, frozen)",0.3902494959,0.8116533208
+hawkes_x_size,multi-scale Hawkes expected trade count x EWMA shares per trade,0.3570853072,0.8045400172
+ewma_shares,EWMA of share volume (half-life 60 s),0.4528000969,0.8436824581
+ewma_count,EWMA of trade counts (half-life 60 s),0.4395026166,0.8318194561

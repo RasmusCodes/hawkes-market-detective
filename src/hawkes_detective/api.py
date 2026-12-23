@@ -29,6 +29,7 @@ from . import diagnostics as Dg
 from . import simulate as S
 from . import univariate as U
 from .baseline import ConstantBaseline, PiecewiseBaseline
+from .export import _clean
 from .kernels import ExpKernel, PowerLawKernel
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -161,23 +162,35 @@ def create_app(live=None, snapshot_path=None):
 
     @app.post("/api/fit")
     def fit(req: FitRequest):
+        if not req.T > req.T0:
+            raise HTTPException(422, "T must be greater than T0")
         t = np.sort(np.asarray(req.events, dtype=float))
-        if t.size < 5 or t.size > 200_000:
-            raise HTTPException(422, "need between 5 and 200,000 events")
-        base = ConstantBaseline() if req.baseline_bins == 1 else PiecewiseBaseline(
-            np.linspace(req.T0, req.T, req.baseline_bins + 1) - req.T0)
+        scored = t[(t >= req.T0) & (t < req.T)]
+        if scored.size < 5 or t.size > 200_000:
+            raise HTTPException(422, "need between 5 and 200,000 events, at least 5 of them in [T0, T)")
+        # Fit on the window's own clock: baseline bin edges start at 0, so times are shifted by T0. Events before
+        # T0 are history for the Hawkes models (they excite the window but are not scored).
+        span = req.T - req.T0
+        sc, hist = scored - req.T0, t[t < req.T0] - req.T0
+        edges = np.linspace(0.0, span, req.baseline_bins + 1)
+        base = ConstantBaseline() if req.baseline_bins == 1 else PiecewiseBaseline(edges)
         out = {}
         for fam in req.families:
             if fam == "poisson":
-                f = U.fit_poisson(t, req.T, req.T0, baseline=base)
+                f, past = U.fit_poisson(sc, span, 0.0, baseline=base), sc
             elif fam in ("exponential", "power_law"):
-                f = U.fit_hawkes(t, req.T, req.T0, family=fam, baseline=base)
+                f = U.fit_hawkes(sc, span, 0.0, family=fam, baseline=base, history=hist if hist.size else None)
+                past = np.concatenate([hist, sc])
             else:
                 raise HTTPException(422, f"unknown family {fam}")
-            sc = t[(t >= req.T0) & (t < req.T)]
-            xi = Dg.rescaled_gaps(f.model.compensator(t, sc, req.T0))
-            out[fam] = f.summary() | {"residuals": Dg.residual_report(xi), "qq": Dg.qq_exponential(xi, 100)}
-        return out
+            xi = Dg.rescaled_gaps(f.model.compensator(past, sc, 0.0))
+            s = f.summary() | {"T0": req.T0, "T1": req.T, "baseline_edges": (edges + req.T0).tolist(),
+                               "residuals": Dg.residual_report(xi), "qq": Dg.qq_exponential(xi, 100)}
+            if fam != "poisson":
+                # On the zero bound the model equals Poisson and the kernel's standard errors are undefined (null).
+                s["excitation_at_zero"] = bool(s.get("branching_ratio", 0.0) <= 1e-12)
+            out[fam] = s
+        return _clean(out)
 
     web = ROOT / "web"
     if (web / "index.html").exists():

@@ -1,0 +1,136 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-R1-FROZEN-BASELINE",
+ "title": "Fully frozen intraday baselines: no afternoon information",
+ "question": "R1",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2019-01-30 to 2020-01-30 (7 Nasdaq ITCH sample days; rules judged on the 6 new days)",
+ "created_utc": "2026-12-22T13:17:37+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "itch_20190130_nasdaq_trades",
+   "file": "20190130_nasdaq_trades.parquet",
+   "sha256": "f95d8890aa05e50b7e270ee73f56c4ae5ff9f9d216b9e58c997f199ac5ae87a5",
+   "rows": 485562,
+   "source": "01302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:07+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190327_nasdaq_trades",
+   "file": "20190327_nasdaq_trades.parquet",
+   "sha256": "b73d0e8c642793c772384b15a76b74cda7d9a948b5383e8b90747500d436c5c8",
+   "rows": 376282,
+   "source": "03272019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:14+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-03-27; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190730_nasdaq_trades",
+   "file": "20190730_nasdaq_trades.parquet",
+   "sha256": "477c24b7a0f47e13a201dafb7f049de4148c2866296e88bda91ac2cdc8c707ea",
+   "rows": 245842,
+   "source": "07302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:28+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-07-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20190830_nasdaq_trades",
+   "file": "20190830_nasdaq_trades.parquet",
+   "sha256": "d3a26a6699508469b5f6aba7283d78f86707a22f15eab5953eaa4f2e8982c0fa",
+   "rows": 294770,
+   "source": "08302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:04:48+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-08-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191030_nasdaq_trades",
+   "file": "20191030_nasdaq_trades.parquet",
+   "sha256": "d7c47cf2a66cf4f6642d723055d2e3bea00b34675f212eefaaba972803e7e41d",
+   "rows": 300730,
+   "source": "10302019.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:03+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-10-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20191230_nasdaq_trades",
+   "file": "20191230_nasdaq_trades.parquet",
+   "sha256": "bdb7ff23a996eda76084b418617e992c861cd5e1337db30a28644460e52cf054",
+   "rows": 253697,
+   "source": "12302019.NASDAQ_ITCH50 (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:18+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2019-12-30; 0 unknown refs / length mismatches"
+  },
+  {
+   "dataset": "itch_20200130_nasdaq_trades",
+   "file": "20200130_nasdaq_trades.parquet",
+   "sha256": "4b2585381efdc69f5d3f81b74cda25f3ef37f9d78a3bd031b7fb2c3e9464a4be",
+   "rows": 463545,
+   "source": "01302020.NASDAQ_ITCH50.gz (emi.nasdaq.com/ITCH/)",
+   "licence": "exchange_sample",
+   "built_utc": "2026-12-14T21:05:26+00:00",
+   "notes": "trades = executions merged by (ns timestamp, aggressor); 09:30-16:00 ET, 2020-01-30; gzip CRC-32 verified; 0 unknown refs / length mismatches"
+  }
+ ],
+ "parameters": {
+  "preregistered": false,
+  "train": "09:30-13:00",
+  "test": "13:00-16:00",
+  "blocks": "5 minutes (36)",
+  "baseline_bins": "30 minutes",
+  "protocols": {
+   "refit": "pre-registered: excitation frozen, each model's baseline re-estimated on the test afternoon",
+   "carry": "everything frozen; each model's 12:00-13:00 baseline level carried through the afternoon",
+   "profile": "everything frozen; each model's morning baseline level times the half-hour shape of earlier sample days (same symbol, days before the test day only)",
+   "constant": "everything frozen; constant-baseline models (H0 vs P0) fitted on the morning"
+  },
+  "comparisons": "H1 vs P1 (refit, carry, profile); H0 vs P0 (constant)",
+  "rule": "Holm 5% within each day, one-sided Newey-West t on block log-likelihood differences (as M1)",
+  "profile_days": "only sample days before the test day; 2019-01-30 has none",
+  "min_training_events": 100
+ },
+ "metrics": {
+  "n_symbol_days": 161,
+  "n_dropped_symbol_days": 0,
+  "refit_n_supported_holm": 161,
+  "refit_n_symbol_days": 161,
+  "refit_n_positive_gain": 161,
+  "refit_median_gain_per_event": 2.5504267845886504,
+  "refit_n_new_days_80pct": 6,
+  "carry_n_supported_holm": 161,
+  "carry_n_symbol_days": 161,
+  "carry_n_positive_gain": 161,
+  "carry_median_gain_per_event": 2.6694117038781937,
+  "carry_n_new_days_80pct": 6,
+  "profile_n_supported_holm": 138,
+  "profile_n_symbol_days": 138,
+  "profile_n_positive_gain": 138,
+  "profile_median_gain_per_event": 2.609950937910199,
+  "profile_n_new_days_80pct": 5,
+  "constant_n_supported_holm": 161,
+  "constant_n_symbol_days": 161,
+  "constant_n_positive_gain": 161,
+  "constant_median_gain_per_event": 2.664996434790678,
+  "constant_n_new_days_80pct": 6,
+  "median_carry_level_ratio_P1": 0.6795580110497217
+ },
+ "verdict": "Forecasting the afternoon from the morning alone (no afternoon information in either model), Hawkes beats Poisson (Holm 5% per day) for 161/161 symbol-days with the 12:00-13:00 level carried forward, 138/138 with earlier days' intraday shape and 161/161 with constant baselines; the pre-registered refit protocol gives 161/161. Clustering does not depend on re-estimating the afternoon baseline.",
+ "notes": "Robustness study added on 2026-12-22 after a readiness review; not pre-registered. The rule below was fixed before the result was computed and the result is reported whatever it shows.",
+ "tables": [
+  "by_day_symbol.csv",
+  "by_protocol.csv",
+  "by_day.csv",
+  "dropped.csv"
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-R3-VOLUME-DAILY",
+ "title": "Unusual daily share volume: does the burst intensity add to volume persistence?",
+ "question": "R3",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2013-2024",
+ "created_utc": "2026-12-22T13:18:40+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "crsp_daily_volume",
+   "file": "crsp_daily_volume.parquet",
+   "sha256": "939a7c22d96d25d906d45978e5cc3280b27a683e4d316081a69c35cbea0d76e4",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-12-22T13:11:47+00:00",
+   "notes": "shares traded per day, 12 named semiconductor stocks"
+  },
+  {
+   "dataset": "crsp_daily_returns",
+   "file": "crsp_daily_returns.parquet",
+   "sha256": "aa702a0fbd715e46961450993c1822c138998387b02ee43183379ad6f007f6f2",
+   "rows": 8817,
+   "source": "CRSP daily stock file via WRDS (statarb build)",
+   "licence": "vendor",
+   "built_utc": "2026-12-06T03:21:23+00:00",
+   "notes": "total returns incl. delisting; MKT = CRSP S&P 500 VW"
+  }
+ ],
+ "parameters": {
+  "preregistered": false,
+  "outcome": "abnormal log volume log(V_t) - mean(log V over t-60..t-1) above the stock's 2000-2012 90th percentile",
+  "intensity": "P(burst on day t) from HMD-X3-ALERTS-DAILY's model (fitted 2000-2012, frozen)",
+  "volume_model": "logistic regression on abnormal volume of day t-1 and the mean of t-5..t-1, fitted 2000-2012",
+  "volume_plus_intensity": "the same plus logit P(burst)",
+  "test": "2013-2024; Diebold-Mariano style Newey-West t on the daily mean log-score difference across stocks",
+  "fit": "Newton-Raphson logistic regression (robustness.logistic_fit)"
+ },
+ "metrics": {
+  "n_stocks": 12,
+  "median_auc_intensity_only": 0.5192207620625908,
+  "median_auc_volume_model": 0.7780170484744764,
+  "median_auc_volume_plus_intensity": 0.7777343362734914,
+  "n_intensity_adds_auc": 3,
+  "n_intensity_adds_logscore": 5,
+  "pooled_t_logscore_gain": -3.402046494851356,
+  "pooled_p_logscore_gain": 0.9996655837098656
+ },
+ "verdict": "Unusual-volume days 2013-2024 (abnormal log volume above the stock's 2000-2012 90th percentile): the burst intensity alone ranks them with AUC 0.52 (median of 12), volume persistence alone 0.78, both 0.78. Adding the intensity improves the out-of-sample log score for 5/12 stocks (pooled t = -3.40).",
+ "notes": "Robustness study added on 2026-12-22 after a readiness review; not pre-registered. The rule below was fixed before the result was computed and the result is reported whatever it shows.",
+ "tables": [
+  "by_stock.csv"
+ ]
+}

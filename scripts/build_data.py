@@ -3,6 +3,7 @@
     python scripts/build_data.py itch       # needs data/processed/itch/<day>/ from scripts/extract_itch.py
     python scripts/build_data.py itch-days  # every extracted day (scripts/extract_itch_days.py), addendum 1
     python scripts/build_data.py crsp       # needs the statarb CRSP panel (HMD_CRSP_DIR)
+    python scripts/build_data.py crsp-extra # daily volume + the point-in-time S&P 500 universe (robustness studies)
     python scripts/build_data.py yahoo      # downloads daily bars (cached under data/raw/yahoo)
     python scripts/build_data.py edgar      # earnings-engine SEC database + EDGAR full-text search (SEC_USER_AGENT)
     python scripts/build_data.py all
@@ -13,7 +14,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -117,6 +117,26 @@ def build_crsp():
     print("crsp", r.shape, r.notna().sum().to_dict())
 
 
+def build_crsp_extra():
+    """Inputs of the 2026-12-22 robustness studies; the files above are left untouched (their hashes are in the
+    published records)."""
+    v = S.load_crsp_field(S.SEMI_TICKERS, "panel_volume", "1990-01-01", "2024-12-31")
+    p = PROC / "crsp_daily_volume.parquet"
+    v.to_parquet(p)
+    P.update_manifest(MANIFEST, P.record("crsp_daily_volume", p, "CRSP daily stock file via WRDS (statarb build)",
+                                         "vendor", len(v), "shares traded per day, 12 named semiconductor stocks"))
+    r, info = S.load_crsp_pit_members("2012-12-31")
+    p = PROC / "crsp_pit_sp500_2012.parquet"
+    r.to_parquet(p)
+    q = PROC / "crsp_pit_sp500_2012_members.parquet"
+    info.to_parquet(q, index=False)
+    P.update_manifest(MANIFEST, P.record("crsp_pit_sp500_2012", p, "CRSP daily stock file via WRDS (statarb build)",
+                                         "vendor", len(r), f"total returns incl. delisting of all {len(info)} S&P 500 "
+                                         f"members on {info.as_of.iloc[0]} (CRSP constituent history); members table "
+                                         f"in {q.name}"))
+    print("crsp volume", v.shape, "pit universe", r.shape, "members", len(info))
+
+
 def build_yahoo():
     tick = S.SEMI_TICKERS + S.YAHOO_EXTRA
     closes = {}
@@ -156,8 +176,8 @@ def build_edgar():
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     PROC.mkdir(parents=True, exist_ok=True)
-    steps = {"itch": build_itch, "itch-days": build_itch_days, "crsp": build_crsp, "yahoo": build_yahoo,
-             "edgar": build_edgar}
+    steps = {"itch": build_itch, "itch-days": build_itch_days, "crsp": build_crsp, "crsp-extra": build_crsp_extra,
+             "yahoo": build_yahoo, "edgar": build_edgar}
     for k, f in steps.items():
         if what in (k, "all"):
             print("==", k, flush=True)

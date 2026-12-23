@@ -23,7 +23,7 @@ import numpy as np
 from scipy import optimize
 
 from . import linear
-from .baseline import Baseline, ConstantBaseline, baseline_from_dict
+from .baseline import Baseline, ConstantBaseline
 from .basis import Basis, ExpBasis, HistogramBasis, PowerLawBasis, PowerLawLaplace, SumExpBasis, make_basis
 from .decay import decay_sums, decay_sums_loop, lagged_decay_sums
 from .kernels import ExpKernel, HistogramKernel, Kernel, PowerLawKernel, SumExpKernel
@@ -274,7 +274,9 @@ def fit_hawkes(times, T1: float, T0: float = 0.0, family: str = "exponential", b
             return basis, linear.maximize(X, cc, theta0=warm, upper=ub)
     if not optimise:
         if shape is None:
-            raise ValueError(f"family {family} needs shape=...")
+            need = {"sum_exponential": 'shape={"betas": [...]} (the fixed decay rates, e.g. [0.1, 1.0, 10.0])',
+                    "histogram": 'shape={"edges": [...]} (kernel bin edges in lag units, e.g. [0, 0.5, 1, 2, 4])'}
+            raise ValueError(f"family {family} needs {need.get(family, 'shape=...')}")
         basis, lf = run(shape)
         best_shape = dict(shape)
     elif family == "exponential":
@@ -378,16 +380,19 @@ def _profile_shape_se(family, shape, run) -> dict:
                 H[i, i] = (lp(z0 + ei) - 2 * f0 + lp(z0 - ei)) / h ** 2
             else:
                 H[i, j] = H[j, i] = (lp(z0 + ei + ej) - lp(z0 + ei - ej) - lp(z0 - ei + ej) + lp(z0 - ei - ej)) / (4 * h * h)
+    # "theta" already names the kernel weights' standard errors (se["theta"][k], the branching ratio's for one
+    # basis function), so the power law's tail exponent theta is reported as "tail_theta".
+    names = {"theta": "tail_theta"}
     out = {}
     try:
         cov = np.linalg.inv(-H)
         for i, k in enumerate(keys):
             v = cov[i, i]
-            out[f"log_{k}"] = float(math.sqrt(v)) if v > 0 else float("nan")
-            out[k] = float(math.exp(z0[i]) * math.sqrt(v)) if v > 0 else float("nan")
+            out[f"log_{names.get(k, k)}"] = float(math.sqrt(v)) if v > 0 else float("nan")
+            out[names.get(k, k)] = float(math.exp(z0[i]) * math.sqrt(v)) if v > 0 else float("nan")
     except np.linalg.LinAlgError:
         for k in keys:
-            out[k] = float("nan")
+            out[names.get(k, k)] = float("nan")
     return out
 
 

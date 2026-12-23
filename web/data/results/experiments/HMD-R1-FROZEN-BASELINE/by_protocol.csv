@@ -1,0 +1,5 @@
+protocol,description,n_symbol_days,n_supported_holm,n_positive_gain,median_gain_per_event,median_H_ll_per_event,median_P_ll_per_event,min_share_supported_by_day,n_new_days_80pct,n_new_days_evaluated,n_symbol_days_supported_new,n_symbol_days_new
+refit,"pre-registered: excitation frozen, each model's baseline re-estimated on the test afternoon",161,161,161,2.550426785,0.9134447007,-1.731480359,1,6,6,138,138
+carry,everything frozen; each model's 12:00-13:00 baseline level carried through the afternoon,161,161,161,2.669411704,0.8017663574,-1.96389338,1,6,6,138,138
+profile,"everything frozen; each model's morning baseline level times the half-hour shape of earlier sample days (same symbol, days before the test day only)",138,138,138,2.609950938,0.8066159897,-1.884639161,1,5,5,115,115
+constant,everything frozen; constant-baseline models (H0 vs P0) fitted on the morning,161,161,161,2.664996435,0.7819470175,-1.974148795,1,6,6,138,138

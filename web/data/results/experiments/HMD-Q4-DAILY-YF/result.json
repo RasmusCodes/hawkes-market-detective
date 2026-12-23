@@ -1,0 +1,98 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-Q4-DAILY-YF",
+ "title": "Daily contagion network: directional or merely correlated? (Yahoo-only mode)",
+ "question": "Q4",
+ "result_kind": "historical",
+ "oos": false,
+ "costs": "not applicable",
+ "period": "2000-2024",
+ "created_utc": "2026-12-22T13:35:48+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "data_source": "yahoo (HMD_DAILY_SOURCE=yahoo)",
+  "nodes": [
+   "NVDA",
+   "AMD",
+   "AVGO",
+   "MU",
+   "INTC",
+   "QCOM",
+   "TXN",
+   "AMAT",
+   "LRCX",
+   "KLAC",
+   "ADI",
+   "MCHP",
+   "SEMI",
+   "MKT"
+  ],
+  "event": "|r| > 2.5 sigma",
+  "window": "2000-2024 (history from 1990)",
+  "model": "14-dim discrete-time Hawkes, per-target decay, yearly baselines",
+  "placebo_shifts": 50
+ },
+ "metrics": {
+  "n_pairs": 182,
+  "n_significant_holm": 1,
+  "median_cooccurrence_ratio": 6.912493282617996,
+  "share_pairs_ratio_above_2": 1.0,
+  "spectral_radius": 0.1860829734603024,
+  "n_nvda_links_beating_placebo": 1,
+  "oos_test_gain_network_vs_own": -121.55972583632065,
+  "oos_test_t_network_vs_own": -3.0949390850593974,
+  "oos_fresh_gain_network_vs_own": -9.817594077160198,
+  "oos_fresh_t_network_vs_own": -0.8343633607438509
+ },
+ "verdict": "Same-day co-occurrence of large moves is 6.9x what conditional independence implies (median pair), but only 1/182 lagged links are significant after Holm, and 1/13 NVDA->peer links beat the placebo: mostly correlated, little directional excitation at daily frequency. Cross links out of sample (2013-2024): t = -3.09.",
+ "notes": "Yahoo-only mode (HMD_DAILY_SOURCE=yahoo): the functional alternative for users without WRDS/CRSP access. Adjusted closes of today's listed tickers from 2000, so the sector index SEMI is the 12 named stocks (no delisted firms: survivorship bias) and MKT is the SPY ETF. The records without the -YF suffix, on CRSP, are the pre-registered results.",
+ "tables": [
+  "branching_matrix.csv",
+  "lr_tests.csv",
+  "cooccurrence_ratio.csv",
+  "cooccurrence_observed.csv",
+  "nvda_placebo.csv"
+ ],
+ "extra": {
+  "beta": [
+   1.3947766440942875,
+   0.22679678620254445,
+   0.07266650567250571,
+   0.9410705785249227,
+   1.4014452757723996,
+   0.28348848605043514,
+   0.36803065710849997,
+   2.212122866321889,
+   6.0,
+   0.319713106966482,
+   1.2326873496001793,
+   0.11797873041370974,
+   6.0,
+   0.4643907969806603
+  ],
+  "oos_network_vs_own": {
+   "test": {
+    "gain": -121.55972583632065,
+    "t": -3.0949390850593974
+   },
+   "fresh": {
+    "gain": -9.817594077160198,
+    "t": -0.8343633607438509
+   }
+  }
+ }
+}

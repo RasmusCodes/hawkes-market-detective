@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -76,8 +79,53 @@ def _stable(rec: dict) -> dict:
     return {k: v for k, v in rec.items() if k not in VOLATILE}
 
 
-def _write_text(path: Path, text: str) -> None:
-    path.write_text(text, encoding="utf-8", newline="\n")
+def _write_text(path: Path, text: str, attempts: int = 50) -> None:
+    """Write atomically: a reader never sees a half-written file. On Windows the final rename fails while another
+    process has the target open, so it is retried for up to about 5 seconds."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    for i in range(attempts):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == attempts - 1:
+                raise
+            time.sleep(0.1)
+
+
+@contextmanager
+def _index_lock(timeout: float = 120.0, stale: float = 600.0):
+    """Serialise the read-modify-write of results/index.json between processes (two studies run at once would
+    otherwise drop each other's entries). The lock is a file created with O_EXCL; one older than `stale` seconds is
+    left over from a killed run and is taken over."""
+    lock = RESULTS / ".index.lock"
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > stale:
+                    os.replace(lock, lock.with_name(f".index.lock.stale.{os.getpid()}"))
+                    os.remove(lock.with_name(f".index.lock.stale.{os.getpid()}"))
+                    continue
+            except FileNotFoundError:
+                continue
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"{lock} held by another process for more than {timeout:.0f} s")
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        try:
+            os.remove(lock)
+        except FileNotFoundError:
+            pass
 
 
 def write_experiment(experiment_id: str, title: str, question: str, result_kind: str, oos: bool, datasets: list[str],
@@ -119,20 +167,22 @@ def write_experiment(experiment_id: str, title: str, question: str, result_kind:
 
 
 def _update_index(rec: dict) -> None:
-    idx_path = RESULTS / "index.json"
-    idx = json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists() else {"schema": SCHEMA, "experiments": []}
-    before = json.loads(json.dumps(_clean(idx["experiments"])))
-    exps = [e for e in idx["experiments"] if e["experiment_id"] != rec["experiment_id"]]
-    exps.append({k: rec[k] for k in ("experiment_id", "title", "question", "result_kind", "oos", "verdict",
-                                     "created_utc", "git_commit", "period", "costs")}
-                | {"metrics": rec["metrics"], "path": f"experiments/{rec['experiment_id']}/result.json"})
-    exps.sort(key=lambda e: e["experiment_id"])
-    exps = json.loads(json.dumps(_clean(exps)))
-    if exps != before:
-        idx["experiments"] = exps
-        idx["updated_utc"] = utc_now()
-        _write_text(idx_path, json.dumps(_clean(idx), indent=1))
-    write_terminal_mirror(exps)
+    with _index_lock():
+        idx_path = RESULTS / "index.json"
+        idx = (json.loads(idx_path.read_text(encoding="utf-8")) if idx_path.exists()
+               else {"schema": SCHEMA, "experiments": []})
+        before = json.loads(json.dumps(_clean(idx["experiments"])))
+        exps = [e for e in idx["experiments"] if e["experiment_id"] != rec["experiment_id"]]
+        exps.append({k: rec[k] for k in ("experiment_id", "title", "question", "result_kind", "oos", "verdict",
+                                         "created_utc", "git_commit", "period", "costs")}
+                    | {"metrics": rec["metrics"], "path": f"experiments/{rec['experiment_id']}/result.json"})
+        exps.sort(key=lambda e: e["experiment_id"])
+        exps = json.loads(json.dumps(_clean(exps)))
+        if exps != before:
+            idx["experiments"] = exps
+            idx["updated_utc"] = utc_now()
+            _write_text(idx_path, json.dumps(_clean(idx), indent=1))
+        write_terminal_mirror(exps)
 
 
 # Headline statistics under the names the quant terminal reads (t_stat, p_value, auc; hit_rate in percent). Only
@@ -159,6 +209,12 @@ TERMINAL_HEADLINE = {
     "HMD-Q4-DAILY": [("t_stat", "oos_test_t_network_vs_own")],
     "HMD-Q5-DAILY": [("t_stat", "pooled_fresh_t")],
     "HMD-Q5-ITCH-BX": [("t_stat", "pooled_nw_t")],
+    # R2: the pooled t without the stock whose carried-forward Poisson rate is zero (the full-universe t is that one
+    # stock's artifact, see the record's verdict)
+    "HMD-R2-PIT-UNIVERSE": [("t_stat", "nondegenerate_pooled_t_H1_vs_P1")],
+    "HMD-R3-VOLUME-DAILY": [("t_stat", "pooled_t_logscore_gain"), ("p_value", "pooled_p_logscore_gain")],
+    "HMD-R3-VOLUME-ITCH": [("p_value", "sign_test_p_hawkes_x_size_vs_ewma_shares")],
+    "HMD-R4-TSM-DAILY": [("t_stat", "oos_test_t_network_vs_own")],
     "HMD-X1-BASELINE": [("p_value", "full_day_sign_test_p")],
     "HMD-X1-BASELINE-DAYS": [("p_value", "full_day_sign_test_p_new")],
     "HMD-X2-DIRECTION-DAILY": [("t_stat", "test_pooled_t"), ("hit_rate", "test_median_hit_rate", 100.0)],
@@ -174,8 +230,9 @@ ORIGINAL_ITCH_DAY = 20191230
 
 
 def _headline(e: dict) -> dict:
+    """Headline aliases for one index entry; a Yahoo-only re-run (id ending in -YF) uses its CRSP study's spec."""
     out = {}
-    for spec in TERMINAL_HEADLINE.get(e["experiment_id"], []):
+    for spec in TERMINAL_HEADLINE.get(e["experiment_id"].removesuffix("-YF"), []):
         alias = spec[0]
         if len(spec) >= 2 and spec[1] == "table":
             _, _, name, col, how, rows = spec

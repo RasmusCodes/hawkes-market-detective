@@ -1,0 +1,49 @@
+{
+ "schema": "hmd-result-1.0",
+ "experiment_id": "HMD-X3-ALERTS-DAILY-YF",
+ "title": "Event-intensity alert system: daily burst alerts (Yahoo-only mode)",
+ "question": "X3",
+ "result_kind": "out_of_sample",
+ "oos": true,
+ "costs": "not applicable",
+ "period": "2013-2026",
+ "created_utc": "2026-12-22T13:35:28+00:00",
+ "package_version": "1.0.0",
+ "model_version": "hmd-engine-1.0.0",
+ "git_commit": "d600828",
+ "data": [
+  {
+   "dataset": "yahoo_daily_returns",
+   "file": "yahoo_daily_returns.parquet",
+   "sha256": "05776eed10ba406d694248b4d53ae317fdc986e6ae2d89062633997a4ec8a93d",
+   "rows": 6767,
+   "source": "Yahoo Finance chart API (adjusted close)",
+   "licence": "vendor",
+   "built_utc": "2026-11-28T15:16:18+00:00",
+   "notes": "2000-01-03 to 2026-11-27"
+  }
+ ],
+ "parameters": {
+  "data_source": "yahoo (HMD_DAILY_SOURCE=yahoo)",
+  "rule": "Hawkes P(burst tomorrow) > training 90th percentile",
+  "comparator": "EWMA-t alert with the same training alert rate"
+ },
+ "metrics": {
+  "test_hawkes_precision": 0.12025316455696203,
+  "test_hawkes_recall": 0.24281150159744408,
+  "test_ewma_t_precision": 0.10246433203631647,
+  "test_ewma_t_recall": 0.2523961661341853,
+  "test_precision_diff_z": 1.057520678546367,
+  "fresh_hawkes_precision": 0.12256267409470752,
+  "fresh_hawkes_recall": 0.3728813559322034,
+  "fresh_ewma_t_precision": 0.10085054678007291,
+  "fresh_ewma_t_recall": 0.3516949152542373,
+  "fresh_precision_diff_z": 1.3536534586110147
+ },
+ "verdict": "Alerts at the training 90th percentile, 2013-2024: Hawkes precision 12.0% vs EWMA-t 10.2% at the same training alert rate (z = 1.06); fresh 2025-26: 12.3% vs 10.1%.",
+ "notes": "Yahoo-only mode (HMD_DAILY_SOURCE=yahoo): the functional alternative for users without WRDS/CRSP access. Adjusted closes of today's listed tickers from 2000, so the sector index SEMI is the 12 named stocks (no delisted firms: survivorship bias) and MKT is the SPY ETF. The records without the -YF suffix, on CRSP, are the pre-registered results.",
+ "tables": [
+  "by_stock.csv",
+  "pooled.csv"
+ ]
+}

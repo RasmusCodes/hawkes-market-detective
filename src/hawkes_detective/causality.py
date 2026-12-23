@@ -7,7 +7,9 @@ current type-d intensity beyond what type-d's own past and baseline explain (Eic
 1. Contemporaneous common shocks recorded with coarse clocks (same-day events) -> use the discrete-time
    model, which only lets days < t excite day t, and report same-day co-occurrence separately.
 2. A common driver (market or sector news) that hits both series with different delays -> add the driver
-   as an extra node and check whether alpha_de survives (``conditional_excitation``).
+   as an extra node and check whether alpha_de survives: in a joint fit every link is already conditional on
+   the other nodes' past, so ``pairwise_lr_tests`` on the network with the driver included is that check
+   (the intraday network carries SMH, SOXX, QQQ and SPY as such nodes).
 3. Shared slow variation in activity (both series busier in the same hours or years) -> placebo test:
    shift the source series circularly by a random offset (which keeps its own clustering and its
    intraday/seasonal profile only approximately) and re-estimate; real lead-lag excitation should

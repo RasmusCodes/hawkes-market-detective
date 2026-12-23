@@ -1,0 +1,13 @@
+link,n_new_days_directional,n_new_days_significant,n_new_days_beats_placebo,median_alpha,median_asym_z,directional_across_days,network
+NVDA->TSM,0,6,6,0.004183371176,-1.935395203,False,4-node
+TSM->NVDA,3,6,6,0.006659967264,1.935395203,False,4-node
+AMD->TSM,0,5,6,0.001227969451,-3.656098879,False,4-node
+TSM->AMD,5,6,6,0.00785321691,3.656098879,True,4-node
+SMH->TSM,1,6,6,0.0128273886,-0.7143395431,False,4-node
+TSM->SMH,2,6,6,0.02014865377,0.7143395431,False,4-node
+NVDA->TSM,1,6,6,0.002698097205,-1.305968455,False,6-node
+TSM->NVDA,1,6,6,0.004861229797,1.305968455,False,6-node
+AMD->TSM,0,5,6,0.0009759225842,-2.986474091,False,6-node
+TSM->AMD,5,6,6,0.00686601128,2.986474091,True,6-node
+SMH->TSM,1,6,6,0.01216934341,-0.7472766817,False,6-node
+TSM->SMH,2,6,6,0.0172084748,0.7472766817,False,6-node

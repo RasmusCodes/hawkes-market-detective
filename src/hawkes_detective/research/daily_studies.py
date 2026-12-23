@@ -1,8 +1,13 @@
 """Daily studies: large moves of 12 semiconductor stocks, a survivorship-free sector index (SEMI) and the market
 (MKT). CRSP 1990-2024 (train 2000-2012, test 2013-2024) and Yahoo 2025-01-02 to 2026-11-27 (fresh window).
-All models are discrete-time Hawkes / Poisson models (same-day events never excite each other)."""
+All models are discrete-time Hawkes / Poisson models (same-day events never excite each other).
+
+Without WRDS access, ``HMD_DAILY_SOURCE=yahoo`` runs every study on Yahoo adjusted closes alone (2000 onwards) and
+writes records with a ``-YF`` suffix, so the pre-registered CRSP records are never overwritten. That mode is not
+survivorship-free: Yahoo lists only today's tickers, so the sector index is the 12 named stocks and MKT is SPY."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -20,9 +25,40 @@ PROC = ROOT / "data" / "processed"
 NODES = SEMI_TICKERS + ["SEMI", "MKT"]
 K_PRIMARY = 2.5
 DATASETS = ["crsp_daily_returns", "yahoo_daily_returns"]
+YAHOO_NOTE = ("Yahoo-only mode (HMD_DAILY_SOURCE=yahoo): the functional alternative for users without WRDS/CRSP "
+              "access. Adjusted closes of today's listed tickers from 2000, so the sector index SEMI is the 12 named "
+              "stocks (no delisted firms: survivorship bias) and MKT is the SPY ETF. The records without the -YF "
+              "suffix, on CRSP, are the pre-registered results.")
+
+
+def source() -> str:
+    """'crsp' (default: the statarb CRSP panel, which needs WRDS) or 'yahoo' (HMD_DAILY_SOURCE=yahoo)."""
+    s = os.environ.get("HMD_DAILY_SOURCE", "crsp").strip().lower()
+    if s not in ("crsp", "yahoo"):
+        raise ValueError(f"HMD_DAILY_SOURCE must be 'crsp' or 'yahoo', not {s!r}")
+    return s
+
+
+def _write(experiment_id: str, title: str, question: str, result_kind: str, oos: bool, datasets: list[str],
+           parameters: dict, metrics_: dict, verdict: str, **kw):
+    """export.write_experiment, with the Yahoo-only mode's own experiment id, data list and disclosure."""
+    if source() == "yahoo":
+        experiment_id, title = experiment_id + "-YF", title.replace("1990", "2000") + " (Yahoo-only mode)"
+        datasets = ["yahoo_daily_returns"]
+        parameters = {"data_source": "yahoo (HMD_DAILY_SOURCE=yahoo)", **parameters}
+        kw["notes"] = (kw.get("notes", "") + " " + YAHOO_NOTE).strip()
+        kw["period"] = kw.get("period", "").replace("1990", "2000")
+    return export.write_experiment(experiment_id, title, question, result_kind, oos, datasets, parameters, metrics_,
+                                   verdict, **kw)
 
 
 def load_returns() -> pd.DataFrame:
+    if source() == "yahoo":
+        y = pd.read_parquet(PROC / "yahoo_daily_returns.parquet")
+        R = y[SEMI_TICKERS].copy()
+        R["SEMI"] = y[SEMI_TICKERS].mean(axis=1, skipna=True)
+        R["MKT"] = y["SPY"]
+        return R.sort_index()
     r = pd.read_parquet(PROC / "crsp_daily_returns.parquet")
     R = r[SEMI_TICKERS].copy()
     R["SEMI"] = r[SEMI_TICKERS + SECTOR_EXTRA].mean(axis=1, skipna=True)
@@ -35,7 +71,11 @@ def load_returns() -> pd.DataFrame:
 
 
 def panel(k: float = K_PRIMARY):
-    R = load_returns()
+    return panel_from(load_returns(), k)
+
+
+def panel_from(R: pd.DataFrame, k: float = K_PRIMARY):
+    """Events, validity mask, calendar years and the train / test / fresh row ranges for any daily return panel."""
     N = E.large_move_events(R, k).astype(int)
     sig_prev = pd.DataFrame({c: E.ewma_sigma(R[c]).shift(1) for c in R.columns})
     valid = R.notna() & sig_prev.notna()
@@ -59,11 +99,20 @@ def _four_models(N1, V1, years, tr):
             "H1": fit_discrete(N1, *tr, periods=years, valid=V1)}
 
 
+ALPHA_ZERO = 1e-12     # a fitted branching ratio at or below this sits on its zero bound
+
+
 def _oos(fits, N1, V1, years, win, dates):
     out = {}
     for k, f in fits.items():
         ll = per_day_loglik(f, N1, *win, periods=years, valid=V1)[:, 0]
         out[k] = _monthly(ll, dates[win[0]:win[1]])
+    # A self-exciting fit whose excitation sits on the zero bound IS its Poisson counterpart: same likelihood, same
+    # baseline MLE. The optimiser's last digits (gains of 1e-8 nats) are not a difference between the models, but a
+    # t-statistic on them can be anything, so the two are scored identically (gain 0, t = 0).
+    for h, p in (("H0", "P0"), ("H1", "P1")):
+        if float(np.max(fits[h].alpha)) <= ALPHA_ZERO:
+            out[h] = out[p].copy()
     return out
 
 
@@ -99,11 +148,11 @@ def run_q1():
     verdict = (f"Daily large moves (|r| > 2.5 sigma): self-exciting model beats the same-baseline Poisson model out of sample "
                f"(2013-2024) for {sup}/{len(df)} series after Holm; against a constant-rate Poisson model for "
                f"{m['n_supported_H0_vs_P0']}/{len(df)}.")
-    export.write_experiment("HMD-Q1-DAILY", "Hawkes vs Poisson out of sample: daily large moves", "Q1", "out_of_sample", True,
-                            DATASETS, {"event": "|r_t| > 2.5 sigma_{t-1} (EWMA 0.94, past data only)",
-                                       "train": "2000-2012", "test": "2013-2024", "fresh": "2025-01-02 to 2026-11-27",
-                                       "blocks": "calendar months", "P1/H1 baseline": "per calendar year, last training year carried forward"},
-                            m, verdict, tables={"by_series": df}, period="2000-2026")
+    _write("HMD-Q1-DAILY", "Hawkes vs Poisson out of sample: daily large moves", "Q1", "out_of_sample", True,
+           DATASETS, {"event": "|r_t| > 2.5 sigma_{t-1} (EWMA 0.94, past data only)",
+                      "train": "2000-2012", "test": "2013-2024", "fresh": "2025-01-02 to 2026-11-27",
+                      "blocks": "calendar months", "P1/H1 baseline": "per calendar year, last training year carried forward"},
+           m, verdict, tables={"by_series": df}, period="2000-2026")
     return df
 
 
@@ -139,11 +188,11 @@ def run_q2():
          "n_min_alpha_above_0p1": int((df.alpha_min > 0.1).sum()), "median_alpha_cv": float(df.alpha_cv.median())}
     verdict = (f"Equal self-excitation across 5-year windows rejected at 1% for {m['n_equality_rejected_1pct']}/{len(df)} "
                f"series; the branching ratio exceeds 0.1 in every window for {m['n_min_alpha_above_0p1']}/{len(df)}.")
-    export.write_experiment("HMD-Q2-DAILY", "Stability of self-excitation across 5-year windows (1990-2024)", "Q2",
-                            "historical", False, DATASETS[:1],
-                            {"windows": "1990-94 ... 2020-24 (windows with >250 valid days)", "baseline": "per calendar year",
-                             "test": "LR of common (alpha, beta), chi2(2 x (windows - 1))"},
-                            m, verdict, tables={"by_series": df, "by_window": wdf}, period="1990-2024")
+    _write("HMD-Q2-DAILY", "Stability of self-excitation across 5-year windows (1990-2024)", "Q2",
+           "historical", False, DATASETS[:1],
+           {"windows": "1990-94 ... 2020-24 (windows with >250 valid days)", "baseline": "per calendar year",
+            "test": "LR of common (alpha, beta), chi2(2 x (windows - 1))"},
+           m, verdict, tables={"by_series": df, "by_window": wdf}, period="1990-2024")
     return df
 
 
@@ -190,6 +239,9 @@ def daily_alert_model() -> dict:
     Everything is estimated on 2000-2012 only, exactly as in run_alerts. A self-check recomputes the Hawkes
     probabilities on the whole panel from the exported numbers alone and reports the largest difference."""
     from ..discrete import geometric_features
+    if source() != "crsp":
+        raise SystemExit("results/live/daily_alert_model.json is trained on CRSP 2000-2012 and committed with the "
+                         "repository; rebuilding it needs the CRSP panel (unset HMD_DAILY_SOURCE)")
     dates, rows, S = _burst_setup()
     tr = rows["train"]
     stocks, max_diff = {}, 0.0
@@ -257,11 +309,11 @@ def run_q3():
     verdict = (f"Burst-day forecasts 2013-2024: Hawkes vs EWMA-t log score t = {t_he:.2f} "
                f"({'Hawkes better' if t_he > 0 else 'EWMA better'}); vs the base rate t = {m['test_t_hawkes_vs_base']:.2f}. "
                f"Pre-registered rule (beat EWMA, p < 0.05): {'supported' if sup else 'not supported'}.")
-    export.write_experiment("HMD-Q3-DAILY", "Predicting volatility bursts: Hawkes vs EWMA volatility", "Q3", "out_of_sample",
-                            True, DATASETS, {"burst": "|r_t| above the training 97.5% quantile", "hawkes": "univariate discrete Hawkes, constant baseline",
-                                             "ewma": "EWMA 0.94 volatility + Student-t (dof fitted on training)",
-                                             "test": "Diebold-Mariano on daily mean log-score differences, Newey-West"},
-                            m, verdict, tables={"by_stock": df}, period="2013-2026")
+    _write("HMD-Q3-DAILY", "Predicting volatility bursts: Hawkes vs EWMA volatility", "Q3", "out_of_sample",
+           True, DATASETS, {"burst": "|r_t| above the training 97.5% quantile", "hawkes": "univariate discrete Hawkes, constant baseline",
+                            "ewma": "EWMA 0.94 volatility + Student-t (dof fitted on training)",
+                            "test": "Diebold-Mariano on daily mean log-score differences, Newey-West"},
+           m, verdict, tables={"by_stock": df}, period="2013-2026")
     return df
 
 
@@ -303,10 +355,10 @@ def run_alerts():
     verdict = (f"Alerts at the training 90th percentile, 2013-2024: Hawkes precision {m['test_hawkes_precision']:.1%} "
                f"vs EWMA-t {m['test_ewma_t_precision']:.1%} at the same training alert rate (z = {m['test_precision_diff_z']:.2f}); "
                f"fresh 2025-26: {m['fresh_hawkes_precision']:.1%} vs {m['fresh_ewma_t_precision']:.1%}.")
-    export.write_experiment("HMD-X3-ALERTS-DAILY", "Event-intensity alert system: daily burst alerts", "X3", "out_of_sample", True,
-                            DATASETS, {"rule": "Hawkes P(burst tomorrow) > training 90th percentile",
-                                       "comparator": "EWMA-t alert with the same training alert rate"},
-                            m, verdict, tables={"by_stock": df, "pooled": agg.reset_index()}, period="2013-2026")
+    _write("HMD-X3-ALERTS-DAILY", "Event-intensity alert system: daily burst alerts", "X3", "out_of_sample", True,
+           DATASETS, {"rule": "Hawkes P(burst tomorrow) > training 90th percentile",
+                      "comparator": "EWMA-t alert with the same training alert rate"},
+           m, verdict, tables={"by_stock": df, "pooled": agg.reset_index()}, period="2013-2026")
     return df
 
 
@@ -384,14 +436,14 @@ def run_q4(n_shifts=50):
     mat = pd.DataFrame(full.alpha, index=NODES, columns=NODES).reset_index().rename(columns={"index": "target"})
     cor = pd.DataFrame(ratio, index=NODES, columns=NODES).reset_index().rename(columns={"index": "series"})
     obsdf = pd.DataFrame(obs, index=NODES, columns=NODES).reset_index().rename(columns={"index": "series"})
-    export.write_experiment("HMD-Q4-DAILY", "Daily contagion network: directional or merely correlated?", "Q4", "historical",
-                            False, DATASETS[:1],
-                            {"nodes": NODES, "event": "|r| > 2.5 sigma", "window": "2000-2024 (history from 1990)",
-                             "model": "14-dim discrete-time Hawkes, per-target decay, yearly baselines",
-                             "placebo_shifts": n_shifts},
-                            m, verdict, tables={"branching_matrix": mat, "lr_tests": lr_df, "cooccurrence_ratio": cor,
-                                                "cooccurrence_observed": obsdf, "nvda_placebo": pl_df},
-                            period="2000-2024", extra={"beta": full.beta.tolist(), "oos_network_vs_own": oos})
+    _write("HMD-Q4-DAILY", "Daily contagion network: directional or merely correlated?", "Q4", "historical",
+           False, DATASETS[:1],
+           {"nodes": NODES, "event": "|r| > 2.5 sigma", "window": "2000-2024 (history from 1990)",
+            "model": "14-dim discrete-time Hawkes, per-target decay, yearly baselines",
+            "placebo_shifts": n_shifts},
+           m, verdict, tables={"branching_matrix": mat, "lr_tests": lr_df, "cooccurrence_ratio": cor,
+                               "cooccurrence_observed": obsdf, "nvda_placebo": pl_df},
+           period="2000-2024", extra={"beta": full.beta.tolist(), "oos_network_vs_own": oos})
     return lr_df, pl_df
 
 
@@ -421,10 +473,10 @@ def run_q5():
     verdict = (f"Fresh 2025-2026 data, models trained on 2000-2012: clustering model beats same-baseline Poisson for "
                f"{share:.0%} of series (pooled t = {nw['t']:.2f}): {'supported' if sup else 'not supported'}. "
                f"Branching ratio re-estimated on 2013-2024 has a 95% interval above zero for {m['n_test_alpha_ci_above_0']}/{len(df)}.")
-    export.write_experiment("HMD-Q5-DAILY", "Does daily clustering survive in fresh 2025-2026 data?", "Q5", "out_of_sample", True,
-                            DATASETS, {"train": "2000-2012", "fresh": "2025-01-02 to 2026-11-27 (Yahoo)",
-                                       "baseline": "per calendar year; 2012 level carried forward"},
-                            m, verdict, tables={"by_series": df}, period="2025-2026")
+    _write("HMD-Q5-DAILY", "Does daily clustering survive in fresh 2025-2026 data?", "Q5", "out_of_sample", True,
+           DATASETS, {"train": "2000-2012", "fresh": "2025-01-02 to 2026-11-27 (Yahoo)",
+                      "baseline": "per calendar year; 2012 level carried forward"},
+           m, verdict, tables={"by_series": df}, period="2025-2026")
     return df
 
 
@@ -465,9 +517,9 @@ def run_direction(cost_bps=5.0):
          "fresh_median_hit_rate": float(df[df.window == "fresh"].hit_rate.median())}
     verdict = (f"Signed large moves do not forecast the next day's direction usefully: pooled net return "
                f"{m['test_pooled_mean_net_bps']:.1f} bps per signal day (t = {nw['t']:.2f}) in 2013-2024 after 5 bps per side.")
-    export.write_experiment("HMD-X2-DIRECTION-DAILY", "Do up/down large moves predict tomorrow's direction?", "X2", "backtest",
-                            True, DATASETS, {"model": "2-type discrete Hawkes (up, down) per stock, trained 2000-2012",
-                                             "signal": "total intensity > 2x training mean; position = sign(lambda_up - lambda_down)",
-                                             "costs_bps_per_side": cost_bps},
-                            m, verdict, tables={"by_stock": df}, costs="5 bps per side", period="2013-2026")
+    _write("HMD-X2-DIRECTION-DAILY", "Do up/down large moves predict tomorrow's direction?", "X2", "backtest",
+           True, DATASETS, {"model": "2-type discrete Hawkes (up, down) per stock, trained 2000-2012",
+                            "signal": "total intensity > 2x training mean; position = sign(lambda_up - lambda_down)",
+                            "costs_bps_per_side": cost_bps},
+           m, verdict, tables={"by_stock": df}, costs="5 bps per side", period="2013-2026")
     return df

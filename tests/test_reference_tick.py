@@ -8,10 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from hawkes_detective import simulate as S
 from hawkes_detective import univariate as U
 from hawkes_detective import multivariate as M
 from hawkes_detective.basis import ExpBasis, SumExpBasis
 from hawkes_detective.baseline import ConstantBaseline
+from hawkes_detective.kernels import ExpKernel, PowerLawKernel
 
 FIX = Path(__file__).parent / "fixtures" / "tick_reference.json"
 pytestmark = pytest.mark.skipif(not FIX.exists(), reason="tick fixture not generated")
@@ -81,3 +83,59 @@ def test_recovers_parameters_from_tick_simulation(ref):
     assert abs(fit.model.mu[0] - truth["mu"]) < 4 * fit.se["mu"][0]
     assert abs(fit.kernel.alpha - truth["alpha"]) < 4 * fit.se["theta"][0]
     assert abs(fit.kernel.beta - truth["beta"]) < 4 * fit.se["beta"]
+
+
+def test_power_law_kernel_matches_tick(ref):
+    # tick: multiplier (cutoff + t)^-exponent on [0, support]; here alpha theta c^theta (t + c)^-(1+theta)
+    for s in ref["power_law_kernel"]["sets"]:
+        k = PowerLawKernel(s["alpha"], s["c"], s["theta"])
+        t = np.array(s["t"])
+        pos = t > 0                      # this engine's phi is 0 at t = 0 (an event does not excite itself)
+        np.testing.assert_allclose(k.phi(t[pos]), np.array(s["values"])[pos], rtol=1e-12)
+        np.testing.assert_allclose(k.alpha * k.cdf(t), s["primitive"], rtol=1e-10, atol=1e-15)
+        # tick integrates up to its support (1e8): with a heavy tail (theta 0.4) that misses 1e-4 of the mass
+        assert abs(s["norm"] - k.alpha * float(k.cdf(1e8))) < 1e-9
+
+
+def test_power_law_loglik_matches_tick_and_recovers_parameters(ref):
+    c = ref["power_law_simulated"]
+    ev, T = np.array(c["events"][0]), c["T"]
+    for (mu, a, cc, th), ll_tick in zip(c["probes"], c["tick_loglik"]):
+        m = U.HawkesModel.from_kernel(mu, PowerLawKernel(a, cc, th))
+        assert abs(m.loglik(ev, T) - ll_tick) < 1e-9 * abs(ll_tick)
+    fit = U.fit_hawkes(ev, T, family="power_law")
+    # the Laplace-accelerated profile search and the exact final likelihood agree
+    assert abs(fit.info["loglik_laplace"] - fit.info["loglik_exact"]) < 1e-6 * abs(fit.loglik)
+    tr = c["truth"]
+    assert abs(fit.model.mu[0] - tr["mu"]) < 4 * fit.se["mu"][0]
+    assert abs(fit.kernel.alpha - tr["alpha"]) < 4 * fit.se["theta"][0]
+    assert abs(np.log(fit.kernel.c / tr["c"])) < 4 * fit.se["log_c"]
+    assert abs(np.log(fit.kernel.theta / tr["theta"])) < 4 * fit.se["log_tail_theta"]
+
+
+@pytest.mark.parametrize("case", ["simulator_exp", "simulator_power_law"])
+def test_simulators_match_tick_in_distribution(ref, case):
+    # 400 paths from tick's simulator (fixed seeds) vs 400 from each of this engine's two simulators: the same
+    # mean count, and the same distributions of path counts and of gaps between events (two-sample KS).
+    from scipy import stats
+    c = ref[case]
+    tr, T, n = c["truth"], c["T"], c["n_paths"]
+    kern = ExpKernel(tr["alpha"], tr["beta"]) if "beta" in tr else PowerLawKernel(tr["alpha"], tr["c"], tr["theta"])
+    tick_counts, tick_gaps = np.array(c["counts"]), np.array(c["gaps"])
+    if "beta" in tr:                     # started empty at t = 0: E N(T) has a closed form for the exponential kernel
+        a, b, mu = tr["alpha"], tr["beta"], tr["mu"]
+        expected = mu * T / (1 - a) - mu * a / (b * (1 - a) ** 2) * (-np.expm1(-b * (1 - a) * T))
+        assert abs(tick_counts.mean() - expected) < 3.5 * tick_counts.std(ddof=1) / np.sqrt(n)
+    rng = np.random.default_rng(2026)
+    for sim in (S.simulate_hawkes_branching, S.simulate_hawkes_thinning):
+        paths = []
+        for _ in range(n):
+            out = sim(tr["mu"], kern, T, rng)
+            paths.append(np.asarray(out.times if hasattr(out, "times") else out))
+        counts = np.array([p.size for p in paths])
+        gaps = np.concatenate([np.diff(p) for p in paths])
+        gaps = rng.choice(gaps, size=tick_gaps.size, replace=False)
+        se = np.sqrt(counts.var(ddof=1) / n + tick_counts.var(ddof=1) / n)
+        assert abs(counts.mean() - tick_counts.mean()) < 3.5 * se, sim.__name__
+        assert stats.ks_2samp(counts, tick_counts).pvalue > 0.001, sim.__name__
+        assert stats.ks_2samp(gaps, tick_gaps).pvalue > 0.001, sim.__name__

@@ -1,4 +1,5 @@
-/* Hawkes Market Detective - research terminal. Everything is scoped under .hmd and uses the host site's tokens. */
+/* Hawkes Market Detective - research terminal. Everything is scoped under .hmd and uses the host site's tokens.
+   Source: web/src/hmd.css; scripts/build_web.py copies it to web/app/hmd.css. */
 .hmd {
   --h-bg: var(--surface, #ffffff);
   --h-bg2: var(--surface-2, #f3f1ea);
@@ -62,6 +63,9 @@
 .hmd-plot.tall { min-height: 360px; }
 .hmd-note { font-size: 12.5px; color: var(--h-muted); margin-top: 6px; }
 .hmd-lead { font-size: 15px; color: var(--h-ink2); max-width: 900px; }
+/* a grid of charts inside one panel (Market data: simulated vs observed events) */
+.hmd-panel .hmd-grid { margin-top: 12px; }
+.hmd-panel .hmd-grid > div { min-width: 0; }
 
 /* KPIs */
 .hmd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
@@ -114,6 +118,12 @@
 .hmd-net .edge { fill: none; }
 .hmd-legend { font: 12px var(--h-mono); color: var(--h-muted); display: flex; gap: 12px; flex-wrap: wrap; }
 .hmd-swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 4px; }
+
+/* downloads: the tables of each experiment */
+.hmd-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px 20px; }
+.hmd-filegroup h4 { font: 600 12px/1.4 var(--h-mono); margin: 0 0 2px; overflow-wrap: anywhere; }
+.hmd-filegroup h4 span { font: 400 12.5px/1.4 var(--h-sans); color: var(--h-muted); }
+.hmd-filegroup p { margin: 0; font: 12px/1.6 var(--h-mono); overflow-wrap: anywhere; }
 
 .hmd-loading { padding: 40px; text-align: center; color: var(--h-muted); font: 13px var(--h-mono); }
 .hmd-err { color: var(--h-bad); font: 13px var(--h-mono); padding: 12px; }

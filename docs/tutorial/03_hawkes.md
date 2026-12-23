@@ -52,6 +52,13 @@ The convention $\phi = \alpha f$ matches the `tick` library ($\phi = \alpha\beta
 $t = c(U^{-1/\theta} - 1)$) and its mean lag; `test_kernel_integral_and_sampler` checks the integrals by
 adaptive quadrature and the samplers against the CDF.
 
+`tick` writes its power law as $m\,(c + t)^{-p}$ on $[0, \text{support}]$. Matching the two forms gives cutoff $c$,
+exponent $p = 1 + \theta$ and multiplier $m = \alpha\theta c^\theta$. With that mapping the kernel values and
+integrals here equal `tick`'s to $10^{-10}$ relative error (`test_power_law_kernel_matches_tick`). One difference
+is real: `tick` cuts the kernel off at its support, which for a heavy tail removes visible mass. With
+$\theta = 0.4$ and $c = 0.01$, a support of $10^8$ still leaves out $(c/(10^8 + c))^\theta \approx 10^{-4}$ of the
+kernel's total mass $\alpha$.
+
 ## The exponential recursion (why the exponential kernel is fast)
 
 Naively, $\lambda(t_i)$ sums over all earlier events: $O(n^2)$ work. For the exponential kernel define
@@ -105,8 +112,11 @@ a matrix-vector product. On 6,000 events this cut a power-law fit from 333 s to 
 * Excitation is positive only ($\phi \ge 0$). Inhibition (an event lowering the intensity) needs non-linear
   Hawkes models, not implemented here.
 * The baseline must carry all exogenous variation. If it does not, the kernel absorbs it and the branching
-  ratio is inflated (chapter 4 and experiment HMD-S2: with *no* excitation at all, a constant baseline fitted to
-  U-shaped intraday activity reports $n \approx 0.95$).
+  ratio is inflated (experiment HMD-S2: with *no* excitation at all, a constant baseline fitted to U-shaped
+  intraday activity reports $n \approx 0.95$, and 30-minute bins still leave 0.28; with a true 0.3 the two
+  baselines give 0.56 and 0.30):
+
+  ![Baseline misspecification](../figures/11_baseline_misspecification.png)
 * A single exponential has one time scale. Market data have several (milliseconds to minutes), which is why the
   multi-scale and power-law kernels exist and why the single-exponential model forecasts minute-scale activity
   badly (experiment HMD-Q3-ITCH).

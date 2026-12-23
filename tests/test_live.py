@@ -10,7 +10,6 @@ import pytest
 
 from hawkes_detective import diagnostics as Dg
 from hawkes_detective import univariate as U
-from hawkes_detective.baseline import ConstantBaseline
 from hawkes_detective.discrete import geometric_features
 from hawkes_detective.kernels import ExpKernel, SumExpKernel
 from hawkes_detective.live.alerts import AlertConfig, AlertMachine

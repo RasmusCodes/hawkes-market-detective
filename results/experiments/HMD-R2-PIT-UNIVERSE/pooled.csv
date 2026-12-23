@@ -1,0 +1,9 @@
+comparison,gain,t,n
+H1_vs_P1_all,56305.27894,9.030147133,488
+H1_vs_P1_nondegenerate,221.2656173,0.9099954107,487
+H1_vs_P1_exits_nondegenerate,24.71448036,1.11072008,114
+H1_vs_P1_survivors_nondegenerate,196.5511369,0.8590895941,373
+H0_vs_P0_all,18.14531913,0.06985602609,488
+H0_vs_P0_nondegenerate,20.60333327,0.08007694187,487
+H0_vs_P0_exits_nondegenerate,-15.29595402,-0.7022691283,114
+H0_vs_P0_survivors_nondegenerate,35.8992873,0.1487422121,373

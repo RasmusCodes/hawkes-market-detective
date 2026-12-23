@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hawkes Market Detective</title>
 <meta name="description" content="Research terminal for Hawkes processes on financial events: live simulation and estimation in the browser, contagion networks and pre-registered out-of-sample results.">
-<link rel="stylesheet" href="/static/fonts/fonts.css">
+<script>
+  // The site's font files exist only on rasmuscodes.github.io, where this page is /apps/hawkes-detective/. A standalone
+  // run (hawkes-detective serve, or any static server on web/) uses the system fonts instead of requesting a missing file.
+  if (location.pathname.indexOf('/apps/hawkes-detective/') === 0) {
+    var fonts = document.createElement('link');
+    fonts.rel = 'stylesheet';
+    fonts.href = '/static/fonts/fonts.css';
+    document.head.appendChild(fonts);
+  }
+</script>
 <style>
   :root {
     color-scheme: light;
@@ -36,11 +45,11 @@
   .page a { color: var(--accent); }
   .devbar { font: 13px var(--sans); color: var(--muted); display: flex; gap: 8px; align-items: center; }
 </style>
-<link rel="stylesheet" href="app/hmd.css?v=369685ec5d">
+<link rel="stylesheet" href="app/hmd.css?v=d390bdbe5f">
 </head>
 <body>
 <div class="page">
-  <p><a href="/projects/hawkes-detective/">Project write-up</a> · <a href="https://github.com/RasmusCodes/hawkes-market-detective">Code on GitHub</a>
+  <p><a href="https://rasmuscodes.github.io/projects/hawkes-detective/">Project write-up</a> · <a href="https://github.com/RasmusCodes/hawkes-market-detective">Code on GitHub</a>
     <span class="devbar" style="display:inline-flex;margin-left:12px"><label for="theme">Theme</label>
     <select id="theme"><option value="">auto</option><option value="light">light</option><option value="dark">dark</option></select></span></p>
   <div id="hmd-app"><p class="hmd-loading">Loading the terminal…</p></div>
@@ -52,6 +61,6 @@
   });
 </script>
 <!-- the terminal: React + TypeScript from web/src, bundled by scripts/build_web.py (React from vendor/) -->
-<script type="module" src="app/hmd.js?v=369685ec5d"></script>
+<script type="module" src="app/hmd.js?v=d390bdbe5f"></script>
 </body>
 </html>

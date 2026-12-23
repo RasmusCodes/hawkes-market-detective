@@ -206,10 +206,10 @@ only the five newest folders are kept.
 **Unattended runs.** `--log FILE` appends timestamped progress to a file and records any failure with its traceback
 (exit code 1), so a run started without a console still leaves a record. To run it every weekday after the close with
 Windows Task Scheduler (local time: choose a start after 16:30 New York time; `pythonw` opens no window, and a run
-missed while the machine sleeps starts when it wakes, which the cut-off keeps correct). The weekdays are local too:
-the example below is for a machine on New York time. Where 17:00 New York time is already the next day, move the days
-with it; in Helsinki, for example, 00:00 on Tuesday to Saturday is 17:00 on Monday to Friday in New York (keeping
-Monday to Friday there runs Sunday to Thursday in New York, so Friday's close waits until Sunday evening).
+missed while the machine sleeps starts when it wakes, which the cut-off keeps correct). Task Scheduler reads a weekly
+trigger's days in local time, so the weekday example below suits a machine on New York time only. In Helsinki, Monday
+to Friday at 00:00 is Sunday to Thursday in New York, so Friday's close would wait until Sunday evening; moving the
+days to Tuesday to Saturday would skip Monday's close as soon as the machine is back on New York time.
 
 ```powershell
 $repo = "<repo>"
@@ -217,6 +217,14 @@ Register-ScheduledTask -TaskName "hawkes-detective daily" `
   -Action (New-ScheduledTaskAction -Execute "$repo\.venv\Scripts\pythonw.exe" -Argument "-m hawkes_detective.cli live daily --log logs\live_daily.log" -WorkingDirectory $repo) `
   -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At "17:00") `
   -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew)
+```
+
+On a machine in any other time zone, or one that travels, use a daily trigger at 22:00 UTC instead (17:00 in New
+York in winter, 18:00 in summer). A start time given in UTC stays fixed in UTC, so the job runs after every New York
+close wherever the machine is; a weekend run only repeats Friday's date, and the job replaces those rows in place:
+
+```powershell
+  -Trigger (New-ScheduledTaskTrigger -Daily -At ([DateTime]"2027-01-04T22:00:00Z")) `
 ```
 
 or with cron: `CRON_TZ=America/New_York` and

@@ -105,12 +105,13 @@ period, by_stream}, "daily": <daily_alerts.json>, "daily_track": [rows]}` plus t
 | `generated_utc`, `model_version`, `model`, `source_experiment`, `data_source` | run time, code version, frozen model file, the experiment it comes from, price source and fetch time |
 | `as_of` | last completed session in the data |
 | `n_alerts_hawkes`, `n_alerts_ewma_t` | alerts for the next session |
-| `stocks[]` | `stock`, `as_of`, `p_hawkes`, `alert_hawkes`, `threshold_hawkes`, `p_ewma_t`, `alert_ewma_t`, `threshold_ewma_t` |
+| `stocks[]` | `stock`, `as_of`, `p_hawkes`, `alert_hawkes`, `threshold_hawkes`, `p_ewma_t`, `alert_ewma_t`, `threshold_ewma_t`, `run_utc` (when that forecast was recorded; a re-run for the same as-of date shows the first one) |
 | `track_record` | `rows`, `rows_with_outcome`, `first_as_of`, alerts scored and hits for each rule, `bursts` |
 
 `results/live/daily_track.csv`: one row per stock and as-of date with `as_of`, `next_session`, `stock`, `p_hawkes`,
 `alert_hawkes`, `p_ewma_t`, `alert_ewma_t`, `burst_next` (1 if the next session's |return| exceeded the frozen
 threshold), `abs_return_next_over_q`, `run_utc`. Outcome columns stay empty until the next session's return exists.
+Each row is written once: the first forecast for a stock and as-of date is kept, and so is the first outcome recorded.
 
 `results/live/daily_alert_model.json` (schema `hmd-daily-alert-model-1.0`): the frozen numbers per stock (burst
 threshold `q_abs_return`, `mu`, `alpha`, `beta`, Student-t degrees of freedom, both alert thresholds), the training

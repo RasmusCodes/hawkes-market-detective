@@ -190,8 +190,10 @@ Student-t tails at the same training alert rate). It downloads adjusted closes f
 today's bar until 16:30 New York time so an unfinished session never enters, and writes:
 
 * `results/live/daily_alerts.json` (schema `hmd-daily-alerts-1.0`): the latest probabilities and alerts;
-* `results/live/daily_track.csv`: one row per stock and as-of date; the outcome is filled in once the next
-  session's return exists, and re-running on the same day changes nothing.
+* `results/live/daily_track.csv`: one row per stock and as-of date, each written once. The first forecast recorded
+  for a stock and date is kept, so its `run_utc` shows it was made before the session it forecasts; the outcome is
+  filled in once the next session's return exists and is then kept too. Re-running on the same day changes nothing,
+  and the alerts file then shows the forecasts already recorded, with their `run_utc`.
 
 The first run (as of 2026-12-15) raised 5 Hawkes alerts (AMD, AVGO, MU, INTC, AMAT), and the comparator raised
 alerts on the same five stocks; outcomes are filled into `results/live/daily_track.csv` as the sessions pass. In the
@@ -202,6 +204,36 @@ checking that, not because an edge was shown.
 about 5.5 MB per run). The folder name changes at the 16:30 cut-off, so a run after the close never reuses prices
 fetched before it, not even those of a run that a sleeping machine delayed into the previous evening. After each run
 only the five newest folders are kept.
+
+**Faulty downloads.** Every stock must have a price on each of the last 10 sessions of a download. A session that
+the download returns without prices, or leaves out while the stock's newest earlier download has it, is filled from
+the newest earlier download in the cache that agrees with this one (to a relative 1e-6) on the five sessions before
+the gap. A dividend between two downloads rescales every earlier adjusted close, so a download that disagrees is never
+used, and a download made before the close never supplies the bar for its own date. A stock with a gap that no
+download fills is left out of that run, and so is a stock whose prices end before its last recorded as-of date; if no
+stock is left, the run fails (exit code 1) and writes nothing. The log names every price taken from an earlier
+download and every stock left out.
+
+**2026-12-23: a download without the 12-22 prices.** The scheduled run of 2026-12-23 (22:00 UTC) received a bar for
+2026-12-22 with every field empty, for all 12 stocks. The returns of 12-22 and 12-23 became gaps, the forecast fell
+back to as of 2026-12-21, and the job as it then was replaced the 12 rows already recorded for that date: their
+outcomes were emptied, their `run_utc` became 2026-12-23T22:00:20, after the session they forecast, and AVGO's EWMA-t
+probability moved from 0.1098605 to 0.1102679 because its dividend (ex-date 2026-12-21) had since been worked into the
+adjusted closes. On 2026-12-24 the job was changed as described above and the 12 rows were restored:
+
+* probabilities and alerts recomputed from the download that the 2026-12-21 run used, which was still in the cache,
+  with the forecast code unchanged since 2026-12-17; the alert counts match that run's log line (6 Hawkes, 5 EWMA-t);
+* `run_utc` 2026-12-21T22:00:15, reconstructed from that run's log and the time its first price file was written
+  (in the other runs that file follows `run_utc` by 1.3 to 1.7 s), so it is accurate to about a second;
+* outcomes left for the next run, which ran at 07:47 UTC on 2026-12-24, before that day's open, filled them and
+  recorded the forecasts as of 2026-12-23 (Yahoo's new download had the 12-22 prices again).
+
+Replaying the faulty download through the changed job fills 2026-12-22 for all 12 stocks from the 12-22 download
+and gives the as-of 2026-12-23 forecasts to within 1.5e-5 of those recorded. Copies of the three downloads and of the
+track before the repair are kept locally in `data/live/incident-2026-12-23/` (git-ignored, like all price data).
+Rows written before the change follow the old rule, under which a re-run replaced the rows of its as-of date: the run
+of Sunday 2026-12-20 rewrote Friday's rows (as of 2026-12-18), so their `run_utc` is Sunday's, still before the next
+session; their probabilities equal Friday's run to within 1.2e-9, with the same alerts.
 
 **Unattended runs.** `--log FILE` appends timestamped progress to a file and records any failure with its traceback
 (exit code 1), so a run started without a console still leaves a record. To run it every weekday after the close with
@@ -221,7 +253,7 @@ Register-ScheduledTask -TaskName "hawkes-detective daily" `
 
 On a machine in any other time zone, or one that travels, use a daily trigger at 22:00 UTC instead (17:00 in New
 York in winter, 18:00 in summer). A start time given in UTC stays fixed in UTC, so the job runs after every New York
-close wherever the machine is; a weekend run only repeats Friday's date, and the job replaces those rows in place:
+close wherever the machine is; a weekend run only repeats Friday's date, which adds nothing to the track record:
 
 ```powershell
   -Trigger (New-ScheduledTaskTrigger -Daily -At ([DateTime]"2027-01-04T22:00:00Z")) `
@@ -253,6 +285,8 @@ Live tab shows these files as of the last `scripts/export_web.py` run.
 | `test_jsonl_tail_source_follows_appended_lines`, `test_iso_parse_keeps_fractions` | file tailing with a partial line and a bad line; timestamp parsing |
 | `test_daily_forecast_uses_the_frozen_filter_exactly`, `test_daily_job_ignores_an_unfinished_session` | the daily filter equals its closed form; track record idempotent; unfinished session dropped |
 | `test_daily_price_cache_never_reused_across_the_close`, `test_daily_logged_run_records_progress_and_failures` | cache folders change at the 16:30 cut-off and old ones are pruned; `--log` records progress, failures and the exit code |
+| `test_daily_gap_is_filled_from_an_earlier_download_that_agrees`, `test_daily_stock_with_an_unfillable_gap_is_left_out` | the 2026-12-23 case on made-up prices: an empty or missing session is filled from an earlier download that agrees, and the forecast keeps its date; with no such download, one that disagrees, or only a before-close bar, the stock is left out |
+| `test_daily_first_forecast_and_outcome_are_kept`, `test_daily_stale_prices_never_replace_a_newer_record` | the first forecast and outcome of a row survive later downloads that differ, and the alerts file shows them; prices that end early leave a stock out, and with no stock left nothing is written |
 | `test_cli_synthetic_session`, `test_api_live_endpoints_from_saved_snapshot` | command line and HTTP endpoints; no price in the trace |
 
 ## Limitations

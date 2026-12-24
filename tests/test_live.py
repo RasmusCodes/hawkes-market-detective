@@ -397,6 +397,134 @@ def test_daily_logged_run_records_progress_and_failures(tmp_path, monkeypatch):
     assert "\r\n" not in log.read_bytes().decode("utf-8")
 
 
+_DAILY_M = {"q_abs_return": 0.04, "mu": 0.01, "alpha": 0.3, "beta": 0.2, "t_dof": 4.0, "threshold_hawkes": 0.02,
+            "threshold_ewma_t": 0.03}
+
+
+def _daily_model(folder, names):
+    p = folder / "model.json"
+    p.write_text(json.dumps({"source_experiment": "TEST", "stocks": {n: _DAILY_M for n in names}}), encoding="utf-8")
+    return p
+
+
+def _price_path(end="2026-12-23", n=300, seed=3):
+    rng = np.random.default_rng(seed)
+    return pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.02, n))), index=pd.bdate_range(end=end, periods=n))
+
+
+def _yahoo_file(folder, ticker, closes):
+    """Save ``closes`` as a cached chart-API response; NaN = a session that the download returned without prices."""
+    vals = [None if pd.isna(v) else float(v) for v in closes]
+    ts = [int(pd.Timestamp(f"{d.date()} 09:30", tz="America/New_York").timestamp()) for d in closes.index]
+    quote = {k: vals for k in ("open", "high", "low", "close")}
+    quote["volume"] = [None if v is None else 1000 for v in vals]
+    js = {"chart": {"result": [{"timestamp": ts, "indicators": {"quote": [quote], "adjclose": [{"adjclose": vals}]}}]}}
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{ticker}.json").write_text(json.dumps(js), encoding="utf-8")
+
+
+def test_daily_gap_is_filled_from_an_earlier_download_that_agrees(tmp_path):
+    from hawkes_detective.live.daily import complete_recent, run_daily, stock_forecast
+    full, gap, root = _price_path(), pd.Timestamp("2026-12-22"), tmp_path / "yahoo"
+    _yahoo_file(root / "20261222-close", "AAA", full[full.index <= gap])           # the evening before: complete
+    bad = full.copy()
+    bad[gap] = np.nan                                        # what happened on 2026-12-23: 12-22 came back empty
+    _yahoo_file(root / "20261223-before-close", "AAA", bad[bad.index < "2026-12-23"])  # agrees, but has the gap too
+    _yahoo_file(root / "20261223-close", "AAA", bad)
+    lines = []
+    s = run_daily(_daily_model(tmp_path, ["AAA"]), tmp_path / "out", cache_dir=root / "20261223-close",
+                  log=lines.append)
+    f = stock_forecast(full.pct_change(fill_method=None), _DAILY_M)
+    assert s["as_of"] == "2026-12-23"                        # not the stale 2026-12-21 that the gap would give
+    assert s["stocks"][0]["p_hawkes"] == pytest.approx(f["p_hawkes"], rel=1e-12)
+    assert s["stocks"][0]["p_ewma_t"] == pytest.approx(f["p_ewma_t"], rel=1e-12)
+    assert "[daily] AAA: no price for 2026-12-22 in this download; taken from the 20261222-close download" in lines
+    # a session missing from a download altogether is a gap as well
+    _yahoo_file(root / "20261222-close", "BBB", full[full.index <= gap])
+    px, left_out = complete_recent(pd.DataFrame({"BBB": full.drop(gap)}), root / "20261223-close", lines.append)
+    assert left_out == []
+    pd.testing.assert_series_equal(px["BBB"], full, check_names=False, check_freq=False)
+
+
+def test_daily_stock_with_an_unfillable_gap_is_left_out(tmp_path):
+    from hawkes_detective.live.daily import complete_recent
+    full, gap = _price_path(), pd.Timestamp("2026-12-22")
+    bad = full.copy()
+    bad[gap] = np.nan
+    lines = []
+    # no earlier download at all: AAA goes, BBB (complete) stays
+    px, left_out = complete_recent(pd.DataFrame({"AAA": bad, "BBB": full}), tmp_path / "a" / "20261223-close",
+                                   lines.append)
+    assert left_out == ["AAA"] and list(px.columns) == ["BBB"]
+    assert lines[-1] == ("[daily] AAA: left out of this run: no price for 2026-12-22 in this download or an earlier "
+                         "one that agrees with it")
+    # an earlier download that disagrees before the gap (a dividend rescaled every adjusted close in between)
+    _yahoo_file(tmp_path / "b" / "20261222-close", "AAA", full[full.index <= gap] * 0.99)
+    assert complete_recent(pd.DataFrame({"AAA": bad}), tmp_path / "b" / "20261223-close", lines.append)[1] == ["AAA"]
+    # a download made before the close: its bar for its own date is only the latest trade, so it is never used
+    _yahoo_file(tmp_path / "c" / "20261222-before-close", "AAA", full[full.index <= gap])
+    assert complete_recent(pd.DataFrame({"AAA": bad}), tmp_path / "c" / "20261223-close", lines.append)[1] == ["AAA"]
+
+
+def test_daily_first_forecast_and_outcome_are_kept(tmp_path, monkeypatch):
+    import hawkes_detective.live.daily as D
+    rng = np.random.default_rng(11)
+    idx = pd.bdate_range("2020-01-01", periods=300)
+    r = pd.Series(rng.standard_t(4, 300) * 0.02, index=idx)
+    r.iloc[-2] = 0.001                                       # no burst on the day that scores the first forecast
+    mp = _daily_model(tmp_path, ["AAA"])
+
+    def run(returns, when):
+        monkeypatch.setattr(D, "utc_now", lambda: when)
+        return D.run_daily(mp, tmp_path, returns=pd.DataFrame({"AAA": returns}), log=lambda *a: None)
+
+    run(r.iloc[:-2], "2026-12-21T22:00:15+00:00")
+    first = pd.read_csv(tmp_path / "daily_track.csv").iloc[0]
+    r2 = r.copy()
+    r2.iloc[-40:-2] *= 1.5                                   # a later download disagrees about the history
+    assert D.stock_forecast(r2.iloc[:-2], _DAILY_M)["p_ewma_t"] != pytest.approx(first["p_ewma_t"], rel=1e-6)
+    run(r2.iloc[:-1], "2026-12-22T22:00:16+00:00")
+    t2 = pd.read_csv(tmp_path / "daily_track.csv")
+    assert len(t2) == 2
+    for c in ("as_of", "p_hawkes", "p_ewma_t", "alert_hawkes", "alert_ewma_t", "run_utc"):
+        assert t2.iloc[0][c] == first[c]                     # the forecast made first is the one kept
+    assert t2.iloc[0]["next_session"] == str(idx[-2].date()) and t2.iloc[0]["burst_next"] == 0.0
+    r3 = r2.copy()
+    r3.iloc[-2] = 0.5                                        # a still later download disagrees about the outcome day
+    run(r3, "2026-12-23T22:00:20+00:00")
+    t3 = pd.read_csv(tmp_path / "daily_track.csv")
+    assert len(t3) == 3 and t3.iloc[0]["burst_next"] == 0.0  # the outcome recorded first stays as well
+    assert t3.iloc[0]["abs_return_next_over_q"] == pytest.approx(0.001 / 0.04)
+    s4 = run(r2, "2026-12-24T22:00:00+00:00")               # the same as-of date again, from different prices
+    assert len(pd.read_csv(tmp_path / "daily_track.csv")) == 3
+    shown = s4["stocks"][0]                                  # the alerts file shows the recorded forecast
+    assert shown["p_hawkes"] == t3.iloc[2]["p_hawkes"] and shown["run_utc"] == "2026-12-23T22:00:20+00:00"
+    assert shown["p_hawkes"] != pytest.approx(D.stock_forecast(r2, _DAILY_M)["p_hawkes"], rel=1e-9)
+
+
+def test_daily_stale_prices_never_replace_a_newer_record(tmp_path):
+    from hawkes_detective.live.daily import run_daily
+    rng = np.random.default_rng(12)
+    idx = pd.bdate_range("2020-01-01", periods=300)
+    r = pd.Series(rng.standard_t(4, 300) * 0.02, index=idx)
+    R = pd.DataFrame({"AAA": r, "BBB": r.to_numpy()[::-1]}, index=idx)
+    mp, lines = _daily_model(tmp_path, ["AAA", "BBB"]), []
+    run_daily(mp, tmp_path, returns=R, log=lines.append)
+    track = (tmp_path / "daily_track.csv").read_bytes()
+    stale = R.copy()
+    stale.iloc[-1, 0] = np.nan                               # AAA's prices end a session early in this download
+    s = run_daily(mp, tmp_path, returns=stale, log=lines.append)
+    day, prev = str(idx[-1].date()), str(idx[-2].date())
+    assert (f"[daily] AAA: left out of this run: its prices end at {prev}, before its last recorded as-of date "
+            f"{day}") in lines
+    assert [x["stock"] for x in s["stocks"]] == ["BBB"] and (tmp_path / "daily_track.csv").read_bytes() == track
+    alerts = (tmp_path / "daily_alerts.json").read_bytes()
+    with pytest.raises(RuntimeError, match="no stock has complete, current prices"):
+        run_daily(mp, tmp_path, returns=R.iloc[:-1], log=lines.append)    # every stock stale: nothing is written
+    assert (tmp_path / "daily_track.csv").read_bytes() == track
+    assert (tmp_path / "daily_alerts.json").read_bytes() == alerts
+
+
 def test_cli_synthetic_session(tmp_path):
     from hawkes_detective.cli import main
     snap = tmp_path / "snap.json"

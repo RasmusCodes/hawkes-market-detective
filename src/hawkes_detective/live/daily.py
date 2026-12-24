@@ -9,10 +9,14 @@ The research estimated, on 2000-2012 only and for each of 12 semiconductor stock
 Those numbers live in results/live/daily_alert_model.json (no market data in it; written by
 ``scripts/run_research.py daily-model``). This job downloads fresh daily prices from Yahoo's public chart API,
 rebuilds the burst indicators with the frozen q, runs the frozen filter forward and writes the probabilities and
-alerts for the next trading day. Every run is merged into a track record (one row per stock and as-of date,
-idempotent); the outcome is filled in once the next day's return exists, so an out-of-sample live record builds up
-from the first run onward. What the research found for this rule: precision barely different from the EWMA-t
-comparator (HMD-X3-ALERTS-DAILY); the live record is there to keep checking, not because an edge was shown.
+alerts for the next trading day. Every run is merged into a track record, one row per stock and as-of date: the
+first forecast recorded for a row is kept (a later run never rewrites it, so each row's run time shows the forecast
+was made before its outcome), and the outcome is filled in once the next day's return exists (and then kept too), so
+an out-of-sample live record builds up from the first run onward. A session that a download returns without prices
+is filled from an earlier download that agrees with it, or the stock is left out of that run; a stock whose prices
+end before its last recorded as-of date is left out too, so a faulty download never produces stale alerts. What the
+research found for this rule: precision barely different from the EWMA-t comparator (HMD-X3-ALERTS-DAILY); the live
+record is there to keep checking, not because an edge was shown.
 """
 from __future__ import annotations
 
@@ -36,6 +40,8 @@ MODEL_PATH = ROOT / "results" / "live" / "daily_alert_model.json"
 OUT_DIR = ROOT / "results" / "live"
 CACHE_ROOT = ROOT / "data" / "live" / "yahoo"
 CACHE_KEEP = 5                     # price caches kept (about 5.5 MB each); older ones are deleted after a run
+RECENT_SESSIONS = 10               # the last sessions of a download that must have a price for every stock
+AGREE_SESSIONS, AGREE_TOL = 5, 1e-6    # an earlier download may fill a gap only if it matches on 5 sessions before it
 TRACK_COLUMNS = ["as_of", "next_session", "stock", "p_hawkes", "alert_hawkes", "p_ewma_t", "alert_ewma_t",
                  "burst_next", "abs_return_next_over_q", "run_utc"]
 
@@ -104,6 +110,80 @@ def prune_cache(root: Path, keep: int = CACHE_KEEP) -> list[str]:
     return [p.name for p in gone]
 
 
+def earlier_download(folder: Path, ticker: str) -> pd.Series | None:
+    """Adjusted closes of ``ticker`` from an earlier price cache, or None if it has none (never downloads).
+
+    Only completed sessions count: a folder fetched before the close ("-before-close", or the old date-only names)
+    holds a bar for its own date whose close is just the latest trade, so that bar is dropped."""
+    from ..data.sources import fetch_yahoo_daily
+    if not (folder / f"{ticker}.json").exists():
+        return None
+    s = fetch_yahoo_daily(ticker, folder)["adjclose"].astype(float)
+    if not folder.name.endswith("-close") or folder.name.endswith("-before-close"):
+        s = s[s.index < pd.Timestamp(folder.name[:8])]
+    return s
+
+
+def agrees(new: pd.Series, old: pd.Series, before: pd.Timestamp) -> bool:
+    """True if two downloads give the same adjusted closes on the AGREE_SESSIONS sessions before ``before``.
+
+    A dividend or split between the two downloads rescales every earlier adjusted close, so a price from a download
+    that does not agree here would not be comparable with this one."""
+    both = new.dropna().index.intersection(old.dropna().index)
+    both = both[both < before][-AGREE_SESSIONS:]
+    if len(both) < AGREE_SESSIONS:
+        return False
+    return bool(((new[both] - old[both]).abs() / old[both].abs()).max() <= AGREE_TOL)
+
+
+def complete_recent(px: pd.DataFrame, cache_dir: Path, log=print) -> tuple[pd.DataFrame, list[str]]:
+    """Give every stock a price on each of the last RECENT_SESSIONS sessions; returns (prices, stocks left out).
+
+    Yahoo sometimes returns a session without prices (the download of 2026-12-23 had no prices at all for
+    2026-12-22), and a missing price turns that day's and the next day's returns into gaps, so the forecast would
+    quietly fall back to an older as-of date. A gap is filled from the newest earlier download (sibling folders of
+    ``cache_dir``) that agrees with this one before the gap and has the price; a session that a stock's newest earlier
+    download has and this one lacks altogether counts as a gap too. A stock with a gap that no earlier download fills
+    is left out of the run."""
+    cache_dir = Path(cache_dir)
+    root = cache_dir.parent
+    older = sorted((p for p in root.iterdir() if p.is_dir() and p.name < cache_dir.name),
+                   key=lambda p: p.name, reverse=True) if root.is_dir() else []
+    px = px.sort_index()
+    if older and len(px):
+        first, last = px.index[-RECENT_SESSIONS:][0], px.index[-1]
+        seen = set()
+        for t in px.columns:
+            s = next((x for x in (earlier_download(f, t) for f in older) if x is not None), None)
+            if s is not None:
+                seen |= {d for d in s.dropna().index if first <= d <= last}
+        missing = sorted(seen - set(px.index))
+        if missing:
+            px = px.reindex(px.index.union(missing))
+    window = px.index[-RECENT_SESSIONS:]
+    left_out = []
+    for t in px.columns:
+        gaps = [d for d in window if pd.isna(px.at[d, t])]
+        for folder in older:
+            if not gaps:
+                break
+            s = earlier_download(folder, t)
+            if s is None or not agrees(px[t], s, gaps[0]):
+                continue
+            filled = [d for d in gaps if d in s.index and pd.notna(s[d])]
+            for d in filled:
+                px.at[d, t] = s[d]
+            if filled:
+                log(f"[daily] {t}: no price for {', '.join(str(d.date()) for d in filled)} in this download; "
+                    f"taken from the {folder.name} download")
+            gaps = [d for d in gaps if d not in filled]
+        if gaps:
+            log(f"[daily] {t}: left out of this run: no price for {', '.join(str(d.date()) for d in gaps)} in this "
+                "download or an earlier one that agrees with it")
+            left_out.append(t)
+    return px.drop(columns=left_out), left_out
+
+
 def fetch_returns(tickers: list[str], start: str, cache_dir: Path, log=print) -> pd.DataFrame:
     from ..data.sources import fetch_yahoo_daily
     end = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=2)).strftime("%Y-%m-%d")
@@ -112,8 +192,14 @@ def fetch_returns(tickers: list[str], start: str, cache_dir: Path, log=print) ->
         df = completed_sessions(fetch_yahoo_daily(t, cache_dir, start=start, end=end))
         closes[t] = df["adjclose"].astype(float)
         log(f"[daily] {t}: {df.index[0].date()} .. {df.index[-1].date()}")
+    px, _ = complete_recent(pd.DataFrame(closes), Path(cache_dir), log)
     # the same construction as scripts/build_data.py (build_yahoo): align prices, then simple returns
-    return pd.DataFrame(closes).sort_index().pct_change(fill_method=None)
+    return px.sort_index().pct_change(fill_method=None)
+
+
+def _flag(v) -> bool:
+    """An alert flag read back from the track CSV (bool, or the text 'True'/'False')."""
+    return bool(v) if isinstance(v, (bool, np.bool_)) else str(v).strip().lower() == "true"
 
 
 def run_daily(model_path: str | Path | None = None, out_dir: str | Path | None = None, start: str = "2010-01-01",
@@ -133,16 +219,20 @@ def run_daily(model_path: str | Path | None = None, out_dir: str | Path | None =
         source = "Yahoo Finance public chart API, adjusted close (fetched " + run_utc + ")"
     else:
         source = "returns supplied by the caller"
-    rows, latest = [], []
+    track_path = out / "daily_track.csv"
+    track = pd.read_csv(track_path) if track_path.exists() else pd.DataFrame(columns=TRACK_COLUMNS)
+    last_as_of = track.groupby("stock")["as_of"].max().astype(str).to_dict() if len(track) else {}
+    rows = []
     for name, m in stocks.items():
         if name not in returns:
             continue
         f = stock_forecast(returns[name], m)
         h = f["history"]
         as_of = pd.Timestamp(f["as_of"]).date().isoformat()
-        latest.append({"stock": name, "as_of": as_of, "p_hawkes": f["p_hawkes"], "alert_hawkes": f["alert_hawkes"],
-                       "threshold_hawkes": m["threshold_hawkes"], "p_ewma_t": f["p_ewma_t"],
-                       "alert_ewma_t": f["alert_ewma_t"], "threshold_ewma_t": m["threshold_ewma_t"]})
+        if as_of < last_as_of.get(name, ""):
+            log(f"[daily] {name}: left out of this run: its prices end at {as_of}, before its last recorded as-of "
+                f"date {last_as_of[name]}")
+            continue
         # outcomes for earlier forecasts: the row for date d+1 holds the realised burst of day d+1
         dates = [d for d in h["date"] if d is not None]
         nxt = {dates[i].date().isoformat(): (dates[i + 1].date().isoformat(), h["burst"].iloc[i + 1],
@@ -150,27 +240,40 @@ def run_daily(model_path: str | Path | None = None, out_dir: str | Path | None =
         rows.append({"as_of": as_of, "stock": name, "p_hawkes": f["p_hawkes"], "alert_hawkes": f["alert_hawkes"],
                      "p_ewma_t": f["p_ewma_t"], "alert_ewma_t": f["alert_ewma_t"], "run_utc": run_utc,
                      "_next": nxt})
-    track_path = out / "daily_track.csv"
-    track = pd.read_csv(track_path) if track_path.exists() else pd.DataFrame(columns=TRACK_COLUMNS)
+    if not rows:
+        raise RuntimeError("no stock has complete, current prices in this run; nothing was written")
     nxt_all = {r["stock"]: r.pop("_next") for r in rows}
     new = pd.DataFrame(rows)
-    if len(new):
-        new["next_session"] = None
-        new["burst_next"] = np.nan
-        new["abs_return_next_over_q"] = np.nan
-        if track.empty:
-            track = new[TRACK_COLUMNS].copy()
-        else:
-            keep = ~track.set_index(["as_of", "stock"]).index.isin(new.set_index(["as_of", "stock"]).index)
-            track = pd.concat([track[keep], new[TRACK_COLUMNS]], ignore_index=True)
-    # fill realised outcomes where the next session is now known
+    new["next_session"] = None
+    new["burst_next"] = np.nan
+    new["abs_return_next_over_q"] = np.nan
+    if track.empty:
+        track = new[TRACK_COLUMNS].copy()
+    else:
+        # the first forecast recorded for a stock and as-of date stays: a re-run (a weekend run repeats Friday's date)
+        # adds nothing, and a later download (dividend-adjusted, say) never rewrites a forecast made earlier
+        fresh = ~new.set_index(["as_of", "stock"]).index.isin(track.set_index(["as_of", "stock"]).index)
+        if fresh.any():
+            track = pd.concat([track, new.loc[fresh, TRACK_COLUMNS]], ignore_index=True)
+    # fill realised outcomes where the next session is now known; like the forecast, an outcome is written only once
     for i, row in track.iterrows():
+        if pd.notna(row["burst_next"]):
+            continue
         info = nxt_all.get(row["stock"], {}).get(str(row["as_of"]))
         if info is not None and not (isinstance(info[1], float) and math.isnan(info[1])):
             track.at[i, "next_session"] = info[0]
             track.at[i, "burst_next"] = float(info[1])
             track.at[i, "abs_return_next_over_q"] = float(info[2])
     track = track.sort_values(["as_of", "stock"]).reset_index(drop=True)
+    # the alerts shown are the forecasts in the track record: a re-run for the same as-of date shows the first one
+    rec = track.set_index(["as_of", "stock"])
+    latest = []
+    for r in rows:
+        k, m = rec.loc[(r["as_of"], r["stock"])], stocks[r["stock"]]
+        latest.append({"stock": r["stock"], "as_of": r["as_of"], "p_hawkes": float(k["p_hawkes"]),
+                       "alert_hawkes": _flag(k["alert_hawkes"]), "threshold_hawkes": m["threshold_hawkes"],
+                       "p_ewma_t": float(k["p_ewma_t"]), "alert_ewma_t": _flag(k["alert_ewma_t"]),
+                       "threshold_ewma_t": m["threshold_ewma_t"], "run_utc": str(k["run_utc"])})
     out.mkdir(parents=True, exist_ok=True)
     track.to_csv(track_path, index=False, lineterminator="\n")
     done = track.dropna(subset=["burst_next"])

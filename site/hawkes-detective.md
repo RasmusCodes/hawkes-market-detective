@@ -63,6 +63,6 @@ The intraday results rest on seven sample trading days from 2019-2020 (the origi
 
 ## How it's built
 
-A Python package (point-process engine, estimators, simulators, diagnostics, network and causality tests, a streaming Nasdaq ITCH reader and a live layer) with 112 tests, including frozen comparisons with the `tick` library and checks against SciPy, statsmodels and scikit-learn; 47 machine-readable experiment records with data provenance; a ten-chapter tutorial deriving every algorithm; and a React and TypeScript terminal with its own engine, checked against values computed in Python.
+A Python package (point-process engine, estimators, simulators, diagnostics, network and causality tests, a streaming Nasdaq ITCH reader and a live layer) with 116 tests, including frozen comparisons with the `tick` library and checks against SciPy, statsmodels and scikit-learn; 47 machine-readable experiment records with data provenance; a ten-chapter tutorial deriving every algorithm; and a React and TypeScript terminal with its own engine, checked against values computed in Python.
 
 The live layer keeps the model's state in a few numbers per stream, so each trade updates the intensity in constant time. It refits the model in the background every 15 minutes, scores every five-minute block only with parameters fitted before it began, and records trades, fits and alerts in a local SQLite store, with a small web API on top. A separate daily job applies a model frozen on 2000-2012 to the latest semiconductor closes. Both are exploratory monitors, not trading signals.
